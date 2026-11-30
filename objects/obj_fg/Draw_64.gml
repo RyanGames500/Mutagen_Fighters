@@ -8,21 +8,25 @@ if (estado == "menu") {
 }
 
 if (estado == "buscando") {
-    fg_draw_stage();
-    draw_set_halign(fa_center);
-    var _pts = string_repeat(".", (current_time div 400) mod 4);
-    fg_text(640, 300, gm_msg + _pts, 2, c_white);
-    var _seg = (current_time - gm_t) div 1000;
-    if (gm_fase == "cola") fg_text(640, 350, string(_seg) + " s", 1.4, c_silver);
-    fg_text(640, 400, "Puerto " + string(red.local_port) + "     ESC: cancelar", 1.2, c_silver);
-    draw_set_halign(fa_left);
+    var _mmf = "searching";
+    if (gm_fase == "reintentar") _mmf = "requeue";
+    else if (gm_fase == "encontrado") _mmf = "match_found";
+    else if (gm_fase == "cola" && fg_gamdato_activo() && gmda_matchmakingState().found) _mmf = "confirm";
+    mf_draw_buscar(mmv, _mmf, gm_msg, (current_time - gm_busca_t) div 1000, gm_rival);
     exit;
 }
 
 var _s = undefined;
-if (estado == "local" || estado == "cpu" || estado == "repeticion" || (estado == "espectador" && !esp_cargando)) _s = st;
+if (estado == "local" || estado == "cpu" || estado == "training" || estado == "repeticion" || (estado == "espectador" && !esp_cargando)) _s = st;
 else if (estado == "synctest") _s = synctest.state;
 else if (estado == "online" && !is_undefined(sesion) && is_struct(sesion.state) && (sesion.estado == "jugando" || fin_t > 0)) _s = sesion.state;
+
+if (is_undefined(_s) && gm_online && fin_t == 0 && !is_undefined(sesion) && sesion.estado != "desconectado") {
+    var _cu = (sesion.estado == "cuenta" || sesion.estado == "jugando");
+    var _msg2 = _cu ? "Starting match..." : ((yo == 0) ? "Waiting for opponent to connect..." : "Connecting to host...");
+    mf_draw_buscar(mmv, _cu ? "starting" : "connecting", _msg2, 0, gm_rival);
+    exit;
+}
 
 if (is_undefined(_s)) {
     fg_draw_stage();
@@ -42,12 +46,21 @@ if (is_undefined(_s)) {
 }
 
 if (_s.phase == FG_PH_SELECT) {
-    mf_draw_select(_s, ["P1", (estado == "cpu") ? "CPU" : "P2"], css);
+    mf_draw_select(_s, ["P1", (estado == "cpu" || estado == "training") ? "CPU" : "P2"], css);
 } else {
     fg_camara(_s, cam);
     fg_draw_world(_s);
     if (ver_cajas) fg_draw_cajas(_s);
+    if (estado == "training") {
+        _s.pl[0].hp = trn.hp[0];
+        _s.pl[1].hp = trn.hp[1];
+    }
     mf_draw_hud(_s, nombres, hud);
+    if (estado == "training") {
+        _s.pl[0].hp = fg_ch(_s.pl[0]).hp;
+        _s.pl[1].hp = fg_ch(_s.pl[1]).hp;
+        mf_tr_draw(trn);
+    }
     draw_set_halign(fa_center);
     if (_s.over == 1 && _s.ph_t >= FG_OVER_WAIT && estado == "online") {
         var _ry = [_s.pl[0].ok, _s.pl[1].ok];

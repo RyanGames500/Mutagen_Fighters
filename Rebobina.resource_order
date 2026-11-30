@@ -1,14 +1,5 @@
 {
-  "FolderOrderSettings":[
-    {"name":"extenciones","order":1,"path":"folders/extenciones.yy",},
-    {"name":"CHARS","order":2,"path":"folders/gameplay/CHARS.yy",},
-    {"name":"JOE","order":1,"path":"folders/gameplay/CHARS/JOE.yy",},
-    {"name":"scripts","order":3,"path":"folders/gameplay/scripts.yy",},
-    {"name":"salas","order":3,"path":"folders/salas.yy",},
-    {"name":"sonidos","order":2,"path":"folders/sonidos.yy",},
-    {"name":"hits","order":1,"path":"folders/sonidos/hits.yy",},
-    {"name":"sprites","order":4,"path":"folders/sprites.yy",},
-  ],
+  "FolderOrderSettings":[],
   "ResourceOrderSettings":[
     {"name":"fg_char_joe","order":1,"path":"scripts/fg_char_joe/fg_char_joe.yy",},
     {"name":"fg_draw","order":6,"path":"scripts/fg_draw/fg_draw.yy",},

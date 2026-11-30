@@ -20,7 +20,7 @@ function fg_sonidos_nuevo() {
 }
 
 function fg_sonar(_snd) {
-    audio_play_sound(_snd, 10, false);
+    audio_play_sound(_snd, 10, false, mf_aj().efectos / 10);
 }
 
 function fg_sonidos(_s, _m) {

@@ -4,15 +4,16 @@ if (keyboard_check_pressed(ord("H"))) ver_debug = !ver_debug;
 if (keyboard_check_pressed(vk_f1)) ver_cajas = !ver_cajas;
 
 if (estado == "menu") {
-    if (keyboard_check_pressed(ord("1"))) iniciar_local(false);
-    else if (keyboard_check_pressed(ord("2"))) iniciar_local(true);
-    else if (keyboard_check_pressed(ord("3"))) iniciar_online(true);
-    else if (keyboard_check_pressed(ord("4"))) iniciar_online(false);
-    else if (keyboard_check_pressed(ord("5"))) pedir_id = get_string_async("IP del host:", ip_host);
-    else if (keyboard_check_pressed(ord("6"))) iniciar_synctest();
-    else if (keyboard_check_pressed(ord("7"))) iniciar_gamdato();
-    else if (keyboard_check_pressed(ord("8"))) iniciar_repeticion();
-    else if (keyboard_check_pressed(ord("9"))) iniciar_espectador();
+    var _hk = (menu.estado != "nombre");
+    if (_hk && keyboard_check_pressed(ord("1"))) iniciar_local(false);
+    else if (_hk && keyboard_check_pressed(ord("2"))) iniciar_local(true);
+    else if (_hk && keyboard_check_pressed(ord("3"))) iniciar_online(true);
+    else if (_hk && keyboard_check_pressed(ord("4"))) iniciar_online(false);
+    else if (_hk && keyboard_check_pressed(ord("5"))) pedir_id = get_string_async("IP del host:", ip_host);
+    else if (_hk && keyboard_check_pressed(ord("6"))) iniciar_synctest();
+    else if (_hk && keyboard_check_pressed(ord("7"))) iniciar_gamdato();
+    else if (_hk && keyboard_check_pressed(ord("8"))) iniciar_repeticion();
+    else if (_hk && keyboard_check_pressed(ord("9"))) iniciar_espectador();
     else {
         var _acc = mf_menu_step(menu, ip_host);
         switch (_acc) {
@@ -22,11 +23,18 @@ if (estado == "menu") {
             case "join":       iniciar_online(false); break;
             case "ip":         pedir_id = get_string_async("IP del host:", ip_host); break;
             case "gamdato":    iniciar_gamdato(); break;
-            case "repeticion": iniciar_repeticion(); break;
+            case "repeticion": iniciar_repeticion(menu.rep_archivo); break;
             case "mirar":      iniciar_espectador(); break;
+            case "training":   iniciar_training(); break;
             case "salir":      game_end(); break;
         }
     }
+    exit;
+}
+
+if (estado == "training" && trn.ml) {
+    mf_tr_ml_step(trn);
+    if (!trn.ml) clock.reset();
     exit;
 }
 
@@ -45,12 +53,29 @@ if (estado == "buscando") {
         avisar(_err);
         exit;
 }
+    if (mf_buscar_click(mmv)) {
+        terminar();
+        estado = "menu";
+        avisar("Search cancelled");
+        exit;
+    }
     var _mm = gmda_matchmakingState();
     switch (gm_fase) {
         case "sesion":
-            gm_msg = "Conectando al servidor";
+            gm_msg = "Connecting to server";
             if (gmda_isSessionActive()) {
-                if (fg_gamdato_unirse()) { gm_fase = "cola"; gm_t = current_time; gm_msg = "Buscando rival"; }
+                if (gm_nombre == 0) {
+                    gm_nombre = 2;
+                    if (gmda_getPlayername() != mf_aj().nombre) {
+                        gm_nombre_viejo = gmda_getPlayername();
+                        if (gmda_setNewname(mf_aj().nombre) == 1) { gm_nombre = 1; gm_nombre_t = current_time; }
+                    }
+                }
+                if (gm_nombre == 1) {
+                    if (gmda_getPlayername() != gm_nombre_viejo || current_time - gm_nombre_t > 3000) gm_nombre = 2;
+                    else break;
+                }
+                if (fg_gamdato_unirse()) { gm_fase = "cola"; gm_t = current_time; gm_busca_t = current_time; gm_msg = "Searching for players"; }
             } else if (current_time - gm_t > 20000) {
                 terminar();
                 avisar("No se pudo conectar con Gamdato");
@@ -68,15 +93,32 @@ if (estado == "buscando") {
             }
         break;
         case "cola":
-            if (gmda_matchmakingTakeCancelled()) { gamdato_reintentar("La partida se cancelo. De vuelta a la cola"); break; }
-            if (_mm.found && _mm.all_ready) { gamdato_conectar(_mm); break; }
-            if (_mm.found) gm_msg = "Rival encontrado, confirmando";
-            else if (_mm.in_queue) gm_msg = "Buscando rival";
+            if (gmda_matchmakingTakeCancelled()) { gamdato_reintentar("The match was not accepted. Back to the queue"); break; }
+            if (_mm.found && _mm.all_ready) {
+                var _ops = mf_mmv(_mm, "opponents", []);
+                gm_rival = "RIVAL";
+                if (array_length(_ops) > 0) {
+                    var _o = _ops[0];
+                    gm_rival = (variable_struct_exists(_o, "player_name") && string(_o.player_name) != "") ? string(_o.player_name) : string(_o.player_id);
+                }
+                gm_msg = "Opponent found! Connecting...";
+                gm_fase = "encontrado";
+                gm_t = current_time;
+                break;
+            }
+            if (_mm.found) {
+                gm_msg = _mm.confirmed ? "Waiting for the other players" : "Accept the match";
+                if (mf_mmv(_mm, "confirm_ms_left", 1) <= 0) { gamdato_reintentar("Nobody else accepted. Back to the queue"); break; }
+            } else if (_mm.in_queue) gm_msg = "Searching for players";
             if (_mm.server_ms_ago > 15000) {
                 terminar();
                 avisar("Se perdio el contacto con Gamdato");
                 estado = "menu";
             }
+        break;
+        case "encontrado":
+            if (gmda_matchmakingTakeCancelled()) { gamdato_reintentar("The match was not accepted. Back to the queue"); break; }
+            if (current_time - gm_t >= 1500) gamdato_conectar(_mm);
         break;
     }
     exit;
@@ -94,8 +136,14 @@ if (gm_online && !is_undefined(sesion)) {
         gmda_matchmakingMatchStarted();
         global._gmda_mm_bind_enabled = true;
     }
+    if (sesion.estado == "conectando" && fin_t == 0 && mf_buscar_click(mmv)) {
+        terminar();
+        estado = "menu";
+        avisar("Search cancelled");
+        exit;
+    }
     if (sesion.estado == "conectando" && current_time - gm_t > 20000) {
-        gamdato_reintentar("No se pudo conectar con el rival. De vuelta a la cola");
+        gamdato_reintentar("Could not connect. Back to the queue");
         exit;
     }
 }
@@ -103,6 +151,28 @@ if (gm_online && !is_undefined(sesion)) {
 if ((estado == "local" || estado == "cpu") && !is_undefined(st) && st.over == 1 && st.ph_t >= FG_OVER_WAIT + 60) {
     iniciar_local(estado == "cpu");
     exit;
+}
+if (estado == "training" && !is_undefined(st) && st.phase != FG_PH_SELECT) {
+    if (keyboard_check_pressed(vk_f2)) {
+        mf_tr_reset(st, trn);
+        hud = mf_hud_nuevo();
+    }
+    if (keyboard_check_pressed(vk_f3)) {
+        trn.dummy = (trn.dummy + 1) mod array_length(mf_tr_nombres());
+        trn.inp[1] = [];
+    }
+    if (keyboard_check_pressed(vk_f4)) {
+        mf_tr_rec(st, trn, (trn.rec_st == 1) ? 0 : 1);
+        hud = mf_hud_nuevo();
+    }
+    if (keyboard_check_pressed(vk_f5)) {
+        mf_tr_rec(st, trn, (trn.rec_st == 2) ? 0 : 2);
+        hud = mf_hud_nuevo();
+    }
+    if (keyboard_check_pressed(vk_f6) && trn.rec_st != 1) {
+        mf_tr_ml_abrir(trn, st);
+        exit;
+    }
 }
 if (estado == "synctest" && keyboard_check_pressed(ord("R"))) {
     iniciar_synctest();
@@ -191,6 +261,9 @@ repeat (_ticks) {
             fg_step(st, [_c0, _c1]);
             if (!is_undefined(rep)) array_push(rep.entradas, _c0 | (_c1 << 8));
         break;
+        case "training":
+            mf_tr_step(st, trn, mf_tr_entradas(st, trn, _k0, _k1));
+        break;
         case "repeticion":
             var _vel = keyboard_check(vk_space) ? 4 : 1;
             repeat (_vel) {
@@ -226,6 +299,15 @@ repeat (_ticks) {
             sesion.update(fg_clean(_k0 | _k1));
         break;
     }
+}
+
+if (estado == "repeticion" && !is_undefined(st) && st.phase == FG_PH_SELECT) {
+    while (rep_k < array_length(rep.entradas) && st.phase == FG_PH_SELECT) {
+        var _es = rep.entradas[rep_k];
+        fg_step(st, [_es & 255, (_es >> 8) & 255]);
+        rep_k += 1;
+    }
+    sonidos = fg_sonidos_nuevo();
 }
 
 if (estado == "online" && !is_undefined(sesion) && sesion.estado == "jugando") {
@@ -281,7 +363,7 @@ if (estado == "online" && !is_undefined(sesion)) {
 }
 
 var _vis = undefined;
-if (estado == "local" || estado == "cpu" || estado == "repeticion" || (estado == "espectador" && !esp_cargando)) _vis = st;
+if (estado == "local" || estado == "cpu" || estado == "training" || estado == "repeticion" || (estado == "espectador" && !esp_cargando)) _vis = st;
 else if (estado == "synctest" && !is_undefined(synctest)) _vis = synctest.state;
 else if (estado == "online" && !is_undefined(sesion) && sesion.estado == "jugando") _vis = sesion.state;
 if (!is_undefined(_vis)) fg_sonidos(_vis, sonidos);

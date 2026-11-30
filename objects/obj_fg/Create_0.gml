@@ -52,6 +52,14 @@ css = mf_css_nuevo();
 global.fg_cam_x = (FG_STAGE_W - FG_CAM_W) div 2;
 global.fg_cam_y = 0;
 menu = mf_menu_nuevo();
+mf_aj_cargar();
+mmv = mf_buscar_nuevo();
+gm_rival = "RIVAL";
+gm_busca_t = 0;
+gm_nombre = 0;
+gm_nombre_t = 0;
+gm_nombre_viejo = "";
+trn = mf_tr_nuevo();
 
 ini_open("pelea.ini");
 ip_host = ini_read_string("red", "ip", ip_host);
@@ -84,6 +92,7 @@ rep_empezar = function(_seed) {
 
 rep_guardar = function() {
     if (is_undefined(rep) || estado == "repeticion") return;
+    if (!mf_aj().grabar) return;
     if (array_length(rep.entradas) < 120) return;
     var _txt = json_stringify(rep);
     if (!directory_exists("repeticiones")) directory_create("repeticiones");
@@ -131,6 +140,7 @@ terminar = function() {
         espec = undefined;
     }
     esp_ganador = -1;
+    menu.reps_ok = false;
     if (!is_undefined(mirador)) { mirador.destroy(); mirador = undefined; }
     gano_abandono = false;
     rep = undefined;
@@ -169,6 +179,18 @@ iniciar_local = function(_cpu) {
     estado = _cpu ? "cpu" : "local";
 };
 
+iniciar_training = function() {
+    terminar();
+    var _seed = irandom_range(1, 2000000000);
+    st = fg_state_new(_seed, 2);
+    global.fg_bot_seq = [-1, -1];
+    trn = mf_tr_nuevo();
+    nombres = [mf_aj().nombre, "DUMMY"];
+    yo = 0;
+    clock.reset();
+    estado = "training";
+};
+
 iniciar_synctest = function() {
     terminar();
     synctest = new RbSyncTest(fg_game(), 7);
@@ -188,14 +210,14 @@ iniciar_online = function(_host) {
         return;
     }
     yo = _host ? 0 : 1;
-    nombres = _host ? ["TU", "RIVAL"] : ["RIVAL", "TU"];
+    nombres = _host ? [mf_aj().nombre, "RIVAL"] : ["RIVAL", mf_aj().nombre];
     sesion = new RbSessionMulti({
         players : 2,
         local_player : yo,
         transport : _t,
         game : fg_game(),
-        input_delay : 2,
-        input_delay_max : 6,
+        input_delay : mf_aj().delay,
+        input_delay_max : max(6, mf_aj().delay),
         start_delay_ms : cfg.start_delay_ms,
         version : fg_version()
     });
@@ -221,7 +243,11 @@ iniciar_gamdato = function() {
     gmda_matchmakingSetSocket(red.sock, red.local_port);
     gm_fase = "sesion";
     gm_t = current_time;
-    gm_msg = "Conectando al servidor";
+    gm_busca_t = current_time;
+    gm_rival = "RIVAL";
+    gm_nombre = 0;
+    mmv = mf_buscar_nuevo();
+    gm_msg = "Connecting to server";
     estado = "buscando";
 };
 
@@ -246,6 +272,7 @@ gamdato_reintentar = function(_motivo) {
     gm_msg = _motivo;
     gm_fase = "reintentar";
     gm_t = current_time;
+    gm_busca_t = current_time;
     estado = "buscando";
 };
 
@@ -259,21 +286,21 @@ gamdato_conectar = function(_mm) {
         }
         var _ep = gmda_matchmakingGetEndpoint(_idx);
         if (_ep.host == "" || _ep.port <= 0) {
-            gamdato_reintentar("No llego la direccion del rival. De vuelta a la cola");
+            gamdato_reintentar("No host address. Back to the queue");
             return;
         }
         red.remote_ip = _ep.host;
         red.remote_port = _ep.port;
         red.learn_remote = false;
     }
-    nombres = (yo == 0) ? ["TU", "RIVAL"] : ["RIVAL", "TU"];
+    nombres = (yo == 0) ? [mf_aj().nombre, gm_rival] : [gm_rival, mf_aj().nombre];
     sesion = new RbSessionMulti({
         players : 2,
         local_player : yo,
         transport : red,
         game : fg_game(),
-        input_delay : 2,
-        input_delay_max : 6,
+        input_delay : mf_aj().delay,
+        input_delay_max : max(6, mf_aj().delay),
         start_delay_ms : cfg.start_delay_ms,
         version : fg_version()
     });
@@ -286,23 +313,24 @@ gamdato_conectar = function(_mm) {
     estado = "online";
 };
 
-iniciar_repeticion = function() {
+iniciar_repeticion = function(_archivo = "repeticiones/ultima.json") {
     terminar();
-    if (!file_exists("repeticiones/ultima.json")) {
+    if (!file_exists(_archivo)) {
         avisar("Todavia no hay ninguna repeticion guardada");
         estado = "menu";
         return;
     }
-    var _fh = file_text_open_read("repeticiones/ultima.json");
+    var _fh = file_text_open_read(_archivo);
     var _txt = "";
     while (!file_text_eof(_fh)) {
         _txt += file_text_read_string(_fh);
         file_text_readln(_fh);
     }
     file_text_close(_fh);
-    var _d = json_parse(_txt);
-    if (_d.v != fg_version()) {
-        avisar("Esa repeticion es de otra version del juego");
+    var _d = undefined;
+    try { _d = json_parse(_txt); } catch (_err) { _d = undefined; }
+    if (!is_struct(_d) || !variable_struct_exists(_d, "v") || _d.v != fg_version()) {
+        avisar("REPLAY NOT COMPATIBLE!");
         estado = "menu";
         return;
     }
