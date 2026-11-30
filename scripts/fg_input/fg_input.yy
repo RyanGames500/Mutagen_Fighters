@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_input",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_input",
+  "parent":{
+    "name":"Pelea",
+    "path":"folders/JUEGO/Pelea.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

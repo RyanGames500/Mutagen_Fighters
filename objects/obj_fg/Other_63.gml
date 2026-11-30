@@ -1,0 +1,10 @@
+if (async_load[? "id"] != pedir_id) exit;
+pedir_id = -1;
+if (!async_load[? "status"]) exit;
+var _ip = string_trim(string(async_load[? "result"]));
+if (_ip == "") exit;
+ip_host = _ip;
+ini_open("pelea.ini");
+ini_write_string("red", "ip", ip_host);
+ini_close();
+avisar("IP guardada: " + ip_host);

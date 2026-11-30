@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_sim",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_sim",
+  "parent":{
+    "name":"Pelea",
+    "path":"folders/JUEGO/Pelea.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_gamdato",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_gamdato",
+  "parent":{
+    "name":"Online",
+    "path":"folders/JUEGO/Online.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

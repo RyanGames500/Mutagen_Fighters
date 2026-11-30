@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_sonido",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_sonido",
+  "parent":{
+    "name":"Pelea",
+    "path":"folders/JUEGO/Pelea.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

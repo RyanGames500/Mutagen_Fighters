@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_draw",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_draw",
+  "parent":{
+    "name":"Dibujo",
+    "path":"folders/JUEGO/Dibujo.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

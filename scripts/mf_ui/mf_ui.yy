@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"mf_ui",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"mf_ui",
+  "parent":{
+    "name":"Interfaz",
+    "path":"folders/JUEGO/Interfaz.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

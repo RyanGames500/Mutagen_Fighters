@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_personajes",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_personajes",
+  "parent":{
+    "name":"Pelea",
+    "path":"folders/JUEGO/Pelea.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

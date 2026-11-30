@@ -1,0 +1,23 @@
+REBOBINA - proyecto de GameMaker (rollback + Orbita)
+====================================================
+Abri Rebobina.yyp con GameMaker. Esta guardado en formato 2024;
+si usas LTS 2026, GameMaker lo convierte solo al abrirlo (dale que si).
+
+QUE TRAE
+  Carpeta Rebobina : el motor de rollback (version mas nueva, la de TANKS WAR)
+                     + la demo "arena" (dm_sim, dm_draw, dm_input, obj_rb_arena)
+  Carpeta Orbita   : el SDK de Orbita (con el arreglo del buffer que
+                     crasheaba en Android) + la demo normal de Orbita
+  Salas            : rm_rollback (arranca aqui) y rm_demo
+                     ESC en la arena -> demo de Orbita.  K en la demo -> arena.
+
+SERVIDOR
+  Ya apunta a tu Orbita en Render (orbita-server.onrender.com, wss).
+  Para tu servidor local: en orb_config pon "127.0.0.1", puerto 3000, ORB_SECURE false.
+  El codigo del servidor esta en GitHub: RyanGames500/Orbita-Server.
+
+OJO
+  No es la carpeta original Rebobina_v0.6 (esa tenia el peleador "cq"
+  con sus sprites, y no la tengo). Esta es la version nueva del motor
+  con la demo de arena (1 vs 1, 2 vs 2, todos contra todos, cooperativo,
+  practica con bots y synctest).

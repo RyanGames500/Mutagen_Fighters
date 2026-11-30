@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_eventos",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_eventos",
+  "parent":{
+    "name":"Pelea",
+    "path":"folders/JUEGO/Pelea.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

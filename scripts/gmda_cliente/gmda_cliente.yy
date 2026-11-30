@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"gmda_cliente",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"gmda_cliente",
+  "parent":{
+    "name":"Pelea",
+    "path":"folders/Pelea.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
