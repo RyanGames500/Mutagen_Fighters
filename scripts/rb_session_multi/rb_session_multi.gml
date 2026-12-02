@@ -16,6 +16,7 @@ function RbSessionMulti(_cfg) constructor {
     input_delay    = _cfg.input_delay;
 
     input_delay_max = variable_struct_exists(_cfg, "input_delay_max") ? _cfg.input_delay_max : input_delay;
+    delay_ping = variable_struct_exists(_cfg, "delay_ping") ? _cfg.delay_ping : undefined;
     start_delay_ms = _cfg.start_delay_ms;
     game_version = variable_struct_exists(_cfg, "version") ? _cfg.version : 0;
     version_mala = false;
@@ -180,8 +181,16 @@ function RbSessionMulti(_cfg) constructor {
                 if (input_delay_max > input_delay) {
                     var _peor = 0;
                     for (var p5 = 1; p5 < num_players; p5 += 1) _peor = max(_peor, rtt_p[p5]);
-                    var _ida_frames = (_peor / 2) / (1000 / 60);
-                    input_delay = clamp(round(_ida_frames / 2), input_delay, input_delay_max);
+                    if (is_array(delay_ping)) {
+                        var _d = 0;
+                        for (var t = 0; t < array_length(delay_ping); t += 1) {
+                            if (_peor >= delay_ping[t]) _d += 1;
+                        }
+                        input_delay = clamp(input_delay + _d, input_delay, input_delay_max);
+                    } else {
+                        var _ida_frames = (_peor / 2) / (1000 / 60);
+                        input_delay = clamp(round(_ida_frames / 2), input_delay, input_delay_max);
+                    }
                 }
                 start_at = current_time + start_delay_ms;
                 seed = irandom_range(1, 2000000000);

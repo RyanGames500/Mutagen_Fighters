@@ -1,4 +1,6 @@
 if (aviso_t > 0) aviso_t -= 1;
+touch_vis = touch.activo && (estado == "local" || estado == "cpu" || estado == "training" || estado == "online") && !pausa && !olm.open && !trn.ml;
+mf_touch_step(touch, touch_vis);
 fg_gamdato_tick();
 if (keyboard_check_pressed(ord("H"))) ver_debug = !ver_debug;
 if (keyboard_check_pressed(vk_f1)) ver_cajas = !ver_cajas;
@@ -32,13 +34,66 @@ if (estado == "menu") {
     exit;
 }
 
-if (estado == "training" && trn.ml) {
-    mf_tr_ml_step(trn);
-    if (!trn.ml) clock.reset();
-    exit;
+if ((estado == "local" || estado == "cpu" || estado == "training") && !is_undefined(st) && st.phase != FG_PH_SELECT && st.over == 0) {
+    if (pausa) {
+        var _pa = mf_pausa_step(pmenu, trn, st, estado == "training");
+        switch (_pa) {
+            case "resume":
+                pausa = false;
+                clock.reset();
+            break;
+            case "rec":
+                mf_tr_rec(st, trn, (trn.rec_st + 1) mod 3);
+                hud = mf_hud_nuevo();
+            break;
+            case "hitbox":
+                ver_cajas = !ver_cajas;
+            break;
+            case "reset":
+                mf_tr_reset(st, trn);
+                hud = mf_hud_nuevo();
+                pausa = false;
+                clock.reset();
+            break;
+            case "exit":
+                terminar();
+                estado = "menu";
+            break;
+        }
+        exit;
+    }
+    if (trn.ml) {
+        mf_tr_ml_step(trn);
+        if (!trn.ml) clock.reset();
+        exit;
+    }
+    if (mf_pausa_abrir_tecla() || touch.pausa_pressed) {
+        pausa = true;
+        pmenu.idx = 0;
+        exit;
+    }
 }
 
-if (keyboard_check_pressed(vk_escape)) {
+var _olm_uso = false;
+if (estado == "online" && !is_undefined(sesion) && sesion.estado == "jugando" && is_struct(sesion.state) && sesion.state.phase != FG_PH_SELECT && sesion.state.over == 0 && fin_t == 0) {
+    if (olm.open) {
+        _olm_uso = true;
+        if (mf_olm_step(olm, trn, sesion.state.pl[yo].ch) == "leave") {
+            terminar();
+            estado = "menu";
+            avisar("MATCH LEFT - You forfeited the match");
+            exit;
+        }
+    } else if (mf_olm_tecla() || mf_atras_movil() || touch.pausa_pressed) {
+        _olm_uso = true;
+        mf_olm_abrir(olm);
+    }
+} else if (olm.open) {
+    olm.open = false;
+    trn.ml = false;
+}
+
+if ((keyboard_check_pressed(vk_escape) || mf_atras_movil() || (touch.pausa_pressed && (estado == "local" || estado == "cpu" || estado == "training"))) && !_olm_uso) {
     terminar();
     estado = "menu";
     exit;
@@ -244,7 +299,7 @@ if (estado == "espectador") {
 }
 
 fg_pads_asignar();
-var _k0 = fg_keys(0) | fg_pad_jugador(0);
+var _k0 = fg_keys(0) | fg_pad_jugador(0) | (touch_vis ? mf_touch_bits(touch) : 0);
 var _k1 = fg_keys(1) | fg_pad_jugador(1);
 var _ticks = clock.ticks();
 repeat (_ticks) {
@@ -296,7 +351,7 @@ repeat (_ticks) {
             synctest.update([fg_clean(_k0 | _k1), fg_bot_input(_ss, 1)]);
         break;
         case "online":
-            sesion.update(fg_clean(_k0 | _k1));
+            sesion.update(olm.open ? 0 : fg_clean(_k0 | _k1));
         break;
     }
 }

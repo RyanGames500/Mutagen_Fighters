@@ -93,10 +93,10 @@ function fg_bot_seq(_i, _fwd, _in) {
     var _t = global.fg_bot_seq[_i];
     if (_t < 0) return _in;
     global.fg_bot_seq[_i] = _t + 1;
-    if (_t < 2) return FG_IN_D;
-    if (_t < 4) return FG_IN_D | _fwd;
-    if (_t < 5) return _fwd;
-    if (_t < 6) return _fwd | FG_IN_LP;
+    var _bk = (_fwd == FG_IN_R) ? FG_IN_L : FG_IN_R;
+    if (_t < 2) return _bk;
+    if (_t < 3) return 0;
+    if (_t < 5) return _fwd | FG_IN_MP;
     global.fg_bot_seq[_i] = -1;
     return 0;
 }

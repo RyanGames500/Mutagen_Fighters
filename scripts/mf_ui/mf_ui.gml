@@ -188,7 +188,7 @@ function mf_draw_hud(_s, _names, _m) {
         var _dir = (i == 0) ? -1 : 1;
         var _bx = (i == 0) ? ((_cw div 2) - (_margin * 3)) : ((_cw div 2) + (_margin * 3));
         draw_hp_bar(_bx, _margin, _bw, _bh, _pad, _p.hp, _m.prev[i], _hpmax, _dir, _cara);
-        draw_meter_bar(_bx, _my, _mbw, _mbh, _pad, 0, 300, _dir);
+        draw_meter_bar(_bx, _my, _mbw, _mbh, _pad, _p.barra, FG_BARRA_MAX, _dir);
         draw_set_font(fnt_menu);
         draw_set_valign(fa_top);
         var _nx = (i == 0) ? (_bx - _bw) : (_bx + _bw);
@@ -468,8 +468,7 @@ function mf_aj_cargar() {
         menu    : clamp(ini_read_real("audio", "menu", 8), 0, 10),
         scan    : (ini_read_real("video", "scanlines", 0) == 1),
         grabar  : (ini_read_real("juego", "grabar", 1) == 1),
-        nombre  : ini_read_string("juego", "nombre", "PLAYER"),
-        delay   : clamp(ini_read_real("red", "delay", 2), 1, 10)
+        nombre  : ini_read_string("juego", "nombre", "PLAYER")
     };
     ini_close();
 }
@@ -488,7 +487,6 @@ function mf_aj_guardar() {
     ini_write_real("video", "scanlines", _a.scan ? 1 : 0);
     ini_write_real("juego", "grabar", _a.grabar ? 1 : 0);
     ini_write_string("juego", "nombre", _a.nombre);
-    ini_write_real("red", "delay", _a.delay);
     ini_close();
 }
 
@@ -507,7 +505,7 @@ function mf_menu_lista(_m, _ip) {
         array_push(_r, "BACK");
         return _r;
     }
-    if (_m.estado == "settings" || _m.estado == "nombre") return ["MUSIC VOLUME", "SFX VOLUME", "MENU VOLUME", "ENABLE SCANLINES", "RECORD REPLAYS", "SET NAME", "SET INPUT DELAY", "BACK"];
+    if (_m.estado == "settings" || _m.estado == "nombre") return ["MUSIC VOLUME", "SFX VOLUME", "MENU VOLUME", "ENABLE SCANLINES", "RECORD REPLAYS", "SET NAME", "BACK"];
     return ["LOCAL VS", "ARCADE", "SURVIVAL", "ONLINE MATCHMAKING", "REPLAYS", "SETTINGS", "TRAINING", "EXIT"];
 }
 
@@ -540,7 +538,6 @@ function mf_ajuste_tip(_label) {
         case "ENABLE SCANLINES": return "Retro CRT scanlines over the whole game.";
         case "RECORD REPLAYS":   return "Automatically save every match as a replay.";
         case "SET NAME":         return "Your nickname in online lobbies.";
-        case "SET INPUT DELAY":  return "Extra delay frames for online matches.";
         case "BACK":             return "Return to the main menu.";
     }
     return "";
@@ -632,7 +629,6 @@ function mf_ajuste_mover(_label, _dir) {
         case "MENU VOLUME":      _a.menu = clamp(_a.menu + _dir, 0, 10); return true;
         case "ENABLE SCANLINES": _a.scan = !_a.scan; return true;
         case "RECORD REPLAYS":   _a.grabar = !_a.grabar; return true;
-        case "SET INPUT DELAY":  _a.delay = clamp(_a.delay + _dir, 1, 10); return true;
     }
     return false;
 }
@@ -662,6 +658,7 @@ function mf_nombre_step(_m) {
     }
     if (_en || _es) {
         keyboard_string = "";
+        if (os_type == os_android || os_type == os_ios) keyboard_virtual_hide();
         _m.estado = "settings";
         _m.idx = 5;
     }
@@ -682,7 +679,7 @@ function mf_menu_step(_m, _ip) {
     var _rt = keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"));
     var _ok = keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || keyboard_check_pressed(ord("J"));
     var _reps = (_m.estado == "replays");
-    var _del = keyboard_check_pressed(vk_delete) || (_reps && keyboard_check_pressed(vk_backspace));
+    var _del = keyboard_check_pressed(vk_delete) || (_reps && os_type != os_android && keyboard_check_pressed(vk_backspace));
     var _back = keyboard_check_pressed(vk_escape) || (!_reps && keyboard_check_pressed(vk_backspace)) || keyboard_check_pressed(ord("K"));
     for (var g = 0; g < gamepad_get_device_count(); g += 1) {
         if (!gamepad_is_connected(g)) continue;
@@ -725,9 +722,6 @@ function mf_menu_step(_m, _ip) {
                     else _a.menu = _v;
                     _cambio = true;
                 }
-            } else if (_r.kind == "step") {
-                _m.idx = _r.i;
-                if (_click) _cambio = mf_ajuste_mover(_l[_r.i], (_mx < (_r.l + _r.r) / 2) ? -1 : 1);
             } else if (_r.kind == "back" && _click) {
                 _back = true;
             }
@@ -747,6 +741,7 @@ function mf_menu_step(_m, _ip) {
                 _m.estado = "nombre";
                 keyboard_string = mf_aj().nombre;
                 _m.texto = keyboard_string;
+                if (os_type == os_android || os_type == os_ios) keyboard_virtual_show(kbv_type_default, kbv_returnkey_done, kbv_autocapitalize_none, false);
             } else if (_sel == "BACK") _back = true;
         }
         if (_cambio) mf_aj_guardar();
@@ -877,11 +872,6 @@ function mf_ajuste_valor(_label, _sel, _x, _yy, _sh, _rx, _ym, _i, _m, _s) {
         case "SET NAME":
             draw_set_color(_sel ? MENU_B_INK : make_colour_rgb(90, 220, 235));
             draw_text_transformed(_rx, _ym, _a.nombre, 1.0 * _s, 1.0 * _s, 0);
-        break;
-        case "SET INPUT DELAY":
-            draw_set_color(_sel ? MENU_B_INK : MENU_B_ACC);
-            draw_text_transformed(_rx, _ym, "<  " + string(_a.delay) + " FRAMES  >", 1.0 * _s, 1.0 * _s, 0);
-            array_push(_m.rects, { kind : "step", i : _i, l : _rx - (230 * _s), t : _yy, r : _rx, b : _yy + _sh });
         break;
     }
     draw_set_halign(fa_left);
@@ -1187,7 +1177,7 @@ function css_b_fx_draw(_fx, _s, _box) {
     draw_set_alpha(1);
 }
 
-function css_b_fighter(_spr, _frame, _x, _feet, _h, _s, _flip, _col) {
+function css_b_fighter(_spr, _frame, _x, _feet, _h, _s, _flip, _col, _pal = -1) {
     if (!sprite_exists(_spr)) return;
     var _sc = max(1, round((_h * _s) / sprite_get_height(_spr)));
     var _fr = _frame mod sprite_get_number(_spr);
@@ -1197,7 +1187,9 @@ function css_b_fighter(_spr, _frame, _x, _feet, _h, _s, _flip, _col) {
     draw_set_color(c_black);
     draw_ellipse(_x - _sw, _feet - (14 * _s), _x + _sw, _feet + (14 * _s), false);
     draw_set_alpha(1);
+    if (_pal != -1) fg_pal_set(_pal, 1);
     draw_sprite_ext(_spr, _fr, _x, _py, _flip ? -_sc : _sc, _sc, 0, _col, 1);
+    if (_pal != -1) fg_pal_reset();
 }
 
 function mf_cara(_c) {
@@ -1243,7 +1235,7 @@ function mf_draw_select(_s, _tags, _m) {
     var _fr = _t div 130;
     var _same = (_cu[0] == _cu[1]);
     css_b_fighter(_c1.spr.idle, _fr, _gui_w * 0.17, _feet, 340, _s1, false, c_white);
-    css_b_fighter(_c2.spr.idle, _fr, _gui_w * 0.83, _feet, 340, _s1, true, _same ? make_colour_rgb(255, 190, 170) : c_white);
+    css_b_fighter(_c2.spr.idle, _fr, _gui_w * 0.83, _feet, 340, _s1, true, c_white, (_same && !is_undefined(_c2[$ "paleta"])) ? _c2.paleta : -1);
     css_b_text(40 * _s1, 34 * _s1, MF_TITULO, 1.0 * _s1, 1.0 * _s1, make_colour_rgb(236, 236, 236), fa_left, 1);
     draw_set_color(MENU_B_ACC);
     draw_rectangle(40 * _s1, 58 * _s1, 150 * _s1, 62 * _s1, false);
@@ -1345,7 +1337,7 @@ function mf_draw_vs(_s, _tags, _f) {
     var _feet = _gui_h * 0.86;
     var _fr = current_time div 130;
     css_b_fighter(_c1.spr.idle, _fr, (_gui_w * 0.2) + _dl + _ox, _feet + _oy, 430, _s1, false, c_white);
-    css_b_fighter(_c2.spr.idle, _fr, (_gui_w * 0.8) + _dr + _ox, _feet + _oy, 430, _s1, true, _same ? make_colour_rgb(255, 190, 170) : c_white);
+    css_b_fighter(_c2.spr.idle, _fr, (_gui_w * 0.8) + _dr + _ox, _feet + _oy, 430, _s1, true, c_white, (_same && !is_undefined(_c2[$ "paleta"])) ? _c2.paleta : -1);
     var _ph = 96 * _s1;
     var _pw = 420 * _s1;
     var _pl = 24 * _s1;
@@ -1370,7 +1362,7 @@ function mf_draw_vs(_s, _tags, _f) {
         mf_para(_sx, _sy, _sw, _sh, 20 * _s1, MENU_B_DARK, 0.95 * _ks);
         mf_para_line(_sx, _sy, _sw, _sh, 20 * _s1, MENU_B_ACC, _ks, 2);
         css_b_text(_sx + (50 * _s1), _sy + (_sh / 2), "STAGE", 0.6 * _s1, 0.6 * _s1, MENU_B_ACC, fa_left, _ks);
-        css_b_text(_sx + _sw - (20 * _s1), _sy + (_sh / 2), MF_ESCENARIO, 0.9 * _s1, 0.9 * _s1, c_white, fa_right, _ks);
+        css_b_text(_sx + _sw - (20 * _s1), _sy + (_sh / 2), fg_escenarios()[_s.stage].nombre, 0.9 * _s1, 0.9 * _s1, c_white, fa_right, _ks);
     }
     if (_f >= 14 && _f < 22) {
         draw_set_alpha(0.55 * (1 - ((_f - 14) / 8)));
@@ -1652,7 +1644,8 @@ function mf_tr_nuevo() {
     return { dummy : 0, rec : [], rec_st : 0, rec_pos : 0, hp : [FG_HP, FG_HP],
              last : 0, combo : 0, maxd : 0, inp : [[], []], hit : [false, false],
              fd : [mf_tr_fd_nuevo(), mf_tr_fd_nuevo()], bar : [[], []], bar_idle : 0, bar_total : 0, adv : [0, 0],
-             fdb : {}, ml : false, ml_tab : 0, ml_idx : 0 };
+             fdb : {}, ml : false, ml_tab : 0, ml_idx : 0,
+             inf_hp : true, inf_meter : true, fd_on : true, inputs_on : true };
 }
 
 function mf_tr_espejo(_in) {
@@ -1777,8 +1770,9 @@ function mf_tr_step(_s, _t, _ins) {
             _t.hp[j] = _full;
         }
         _p.hp = _full;
+        if (_t.inf_meter) _p.barra = FG_BARRA_MAX;
         _t.hit[j] = mf_tr_golpeado(_p);
-        if (!_t.hit[j] && _p.st != FG_ST_BLOCK) _t.hp[j] = _full;
+        if (_t.inf_hp && !_t.hit[j] && _p.st != FG_ST_BLOCK) _t.hp[j] = _full;
     }
     if (_pel) {
         mf_tr_fd_update(_s, _t, _frozen, _dmgs);
@@ -1954,11 +1948,11 @@ function mf_tr_draw(_t) {
         mf_tr_draw_movelist(_t);
         return;
     }
-    mf_tr_draw_bars(_t);
-    mf_tr_draw_inputs(_t);
-    mf_tr_draw_damage(_t);
+    if (_t.fd_on) mf_tr_draw_bars(_t);
+    if (_t.inputs_on) mf_tr_draw_inputs(_t);
+    if (_t.fd_on) mf_tr_draw_damage(_t);
     mf_tr_draw_rec(_t);
-    var _txt = "[F1] HITBOXES  [F2] RESET  [F3] DUMMY: " + mf_tr_nombres()[_t.dummy] + "  [F4] REC  [F5] PLAY  [F6] MOVES  [ESC] MENU";
+    var _txt = "[F1] HITBOXES  [F2] RESET  [F3] DUMMY: " + mf_tr_nombres()[_t.dummy] + "  [F4] REC  [F5] PLAY  [F6] MOVES  [ESC] PAUSE";
     draw_set_alpha(0.7);
     draw_set_color(make_colour_rgb(8, 8, 14));
     draw_rectangle(0, 690, 1280, 720, false);
@@ -2265,6 +2259,9 @@ function mf_tr_cmd_txt(_cmd, _aire) {
         case FG_CMD_QCB:   _r = "D DB B"; break;
         case FG_CMD_DP:    _r = "F D DF"; break;
         case FG_CMD_ABAJO: _r = "D"; break;
+        case FG_CMD_BF:    _r = "B F"; break;
+        case FG_CMD_BB:    _r = "B B"; break;
+        case FG_CMD_SUPER: _r = "D DF F D DF F"; break;
     }
     if (_aire) _r = "AIR " + _r;
     return _r;
@@ -2293,7 +2290,7 @@ function mf_tr_esp_nombre(_m) {
 
 function mf_tr_ml_filas(_c, _tab) {
     if (_tab == 1) {
-        return [
+        var _n = [
             ["LIGHT", "L", 0, 0, FG_DEBIL],
             ["MEDIUM", "M", 0, 0, FG_MEDIO],
             ["HEAVY", "H", 0, 0, FG_FUERTE],
@@ -2305,12 +2302,25 @@ function mf_tr_ml_filas(_c, _tab) {
             ["AIR HEAVY", "AIR + H", 0, 0, FG_AEREO_FUERTE],
             ["THROW", "L + H", 0, 0, FG_MV_THROW]
         ];
+        var _ex = [
+            ["SPIN KICK", "F + M", 0, 0, FG_ADELANTE_MEDIO],
+            ["HIGH KICK", "B + M", 0, 0, FG_ATRAS_MEDIO],
+            ["LONG PUNCH", "F + L", 0, 0, FG_ADELANTE_DEBIL],
+            ["ONE-TWO", "L, L", 0, 0, FG_DEBIL_2]
+        ];
+        var _f = [];
+        for (var k = 0; k < 9; k++) array_push(_f, _n[k]);
+        for (var j = 0; j < array_length(_ex); j++) if (_c.anim[_ex[j][4]].spr != -1) array_push(_f, _ex[j]);
+        array_push(_f, _n[9]);
+        return _f;
     }
     var _r = [];
     for (var i = 0; i < array_length(_c.esp); i++) {
         var _slot = _c.esp[i];
         var _m = _c.mv[_slot];
-        array_push(_r, [mf_tr_esp_nombre(_m), mf_tr_cmd_txt(_m.cmd, _m.aire == 1) + " + " + mf_tr_boton_txt(_m.boton), 0, 0, _slot]);
+        var _bt = (_m.ex == 1) ? "L + M" : mf_tr_boton_txt(_m.boton);
+        var _tipo = (_m.cmd == FG_CMD_SUPER) ? 2 : ((_m.ex == 1) ? 1 : 0);
+        array_push(_r, [mf_tr_esp_nombre(_m), mf_tr_cmd_txt(_m.cmd, _m.aire == 1) + " + " + _bt, _m.costo, _tipo, _slot]);
     }
     return _r;
 }
@@ -2336,6 +2346,15 @@ function mf_tr_ml_step(_t) {
         _rt = _rt || gamepad_button_check_pressed(g, gp_padr);
         _close = _close || gamepad_button_check_pressed(g, gp_face2) || gamepad_button_check_pressed(g, gp_select);
     }
+    if (mouse_check_button_pressed(mb_left)) {
+        var _tx = device_mouse_x_to_gui(0);
+        var _ty = device_mouse_y_to_gui(0);
+        if (_tx < 480) _lf = true;
+        else if (_tx > 800) _rt = true;
+        else if (_ty >= 560) _close = true;
+        else _up = true;
+    }
+    if (mf_atras_movil()) _close = true;
     if (_up || _dn) _t.ml_tab = 1 - _t.ml_tab;
     if (_lf) _t.ml_idx = (_t.ml_idx + _n - 1) mod _n;
     if (_rt) _t.ml_idx = (_t.ml_idx + 1) mod _n;
@@ -2519,4 +2538,669 @@ function mf_tr_draw_movelist(_t) {
     draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+}
+
+function mf_pausa_nueva() {
+    return { idx : 0 };
+}
+
+function mf_pausa_items(_tr) {
+    if (_tr) return ["resume", "moves", "dummy", "rec", "hp", "meter", "hitbox", "fd", "inputs", "reset", "exit"];
+    return ["resume", "moves", "exit"];
+}
+
+function mf_pausa_label(_id, _t, _cajas) {
+    switch (_id) {
+        case "resume": return "RESUME";
+        case "moves":  return "MOVE LIST";
+        case "dummy":  return "DUMMY: " + mf_tr_nombres()[_t.dummy];
+        case "rec":    return "RECORDING: " + ((_t.rec_st == 1) ? "RECORDING" : ((_t.rec_st == 2) ? "PLAYING" : "OFF"));
+        case "hp":     return "INFINITE HEALTH: " + (_t.inf_hp ? "ON" : "OFF");
+        case "meter":  return "INFINITE METER: " + (_t.inf_meter ? "ON" : "OFF");
+        case "hitbox": return "HITBOXES: " + (_cajas ? "ON" : "OFF");
+        case "fd":     return "FRAME DATA: " + (_t.fd_on ? "ON" : "OFF");
+        case "inputs": return "INPUTS: " + (_t.inputs_on ? "ON" : "OFF");
+        case "reset":  return "RESET POSITION";
+        case "exit":   return "EXIT TO MENU";
+    }
+    return _id;
+}
+
+function mf_pausa_abrir_tecla() {
+    if (keyboard_check_pressed(vk_escape) || mf_atras_movil()) return true;
+    for (var g = 0; g < gamepad_get_device_count(); g += 1) {
+        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_start)) return true;
+    }
+    return false;
+}
+
+function mf_pausa_step(_pm, _t, _s, _tr) {
+    if (_t.ml) {
+        mf_tr_ml_step(_t);
+        return "";
+    }
+    var _items = mf_pausa_items(_tr);
+    var _n = array_length(_items);
+    _pm.idx = clamp(_pm.idx, 0, _n - 1);
+    var _up = keyboard_check_pressed(vk_up) || keyboard_check_pressed(ord("W"));
+    var _down = keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S"));
+    var _left = keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A"));
+    var _right = keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"));
+    var _ok = keyboard_check_pressed(vk_enter);
+    var _back = keyboard_check_pressed(vk_escape);
+    for (var g = 0; g < gamepad_get_device_count(); g += 1) {
+        if (!gamepad_is_connected(g)) continue;
+        _up = _up || gamepad_button_check_pressed(g, gp_padu);
+        _down = _down || gamepad_button_check_pressed(g, gp_padd);
+        _left = _left || gamepad_button_check_pressed(g, gp_padl);
+        _right = _right || gamepad_button_check_pressed(g, gp_padr);
+        _ok = _ok || gamepad_button_check_pressed(g, gp_face1);
+        _back = _back || gamepad_button_check_pressed(g, gp_face2) || gamepad_button_check_pressed(g, gp_start);
+    }
+    if (mouse_check_button_pressed(mb_left)) {
+        var _tx = device_mouse_x_to_gui(0);
+        var _ty = device_mouse_y_to_gui(0);
+        var _rh = 48;
+        var _top = 360 - ((_n * _rh) div 2);
+        for (var _i = 0; _i < _n; _i++) {
+            var _ry = _top + (_i * _rh);
+            if (abs(_ty - _ry) <= (_rh * 0.5) && abs(_tx - 640) <= 380) {
+                if (_items[_i] != "exit" || _pm.idx == _i) _ok = true;
+                _pm.idx = _i;
+                break;
+            }
+        }
+    }
+    var _id = _items[_pm.idx];
+    if (_up) _pm.idx = (_pm.idx + _n - 1) mod _n;
+    if (_down) _pm.idx = (_pm.idx + 1) mod _n;
+    var _step = (_right ? 1 : 0) - (_left ? 1 : 0);
+    if (_ok) _step = 1;
+    var _acc = "";
+    switch (_id) {
+        case "resume":
+            if (_ok) _acc = "resume";
+        break;
+        case "moves":
+            if (_ok) mf_tr_ml_abrir(_t, _s);
+        break;
+        case "dummy":
+            if (_step != 0) {
+                var _len = array_length(mf_tr_nombres());
+                _t.dummy = (_t.dummy + _step + _len) mod _len;
+                _t.inp[1] = [];
+            }
+        break;
+        case "rec":
+            if (_step != 0) _acc = "rec";
+        break;
+        case "hp":
+            if (_step != 0) _t.inf_hp = !_t.inf_hp;
+        break;
+        case "meter":
+            if (_step != 0) _t.inf_meter = !_t.inf_meter;
+        break;
+        case "hitbox":
+            if (_step != 0) _acc = "hitbox";
+        break;
+        case "fd":
+            if (_step != 0) _t.fd_on = !_t.fd_on;
+        break;
+        case "inputs":
+            if (_step != 0) _t.inputs_on = !_t.inputs_on;
+        break;
+        case "reset":
+            if (_ok) _acc = "reset";
+        break;
+        case "exit":
+            if (_ok) _acc = "exit";
+        break;
+    }
+    if (_back && _acc == "") _acc = "resume";
+    return _acc;
+}
+
+function mf_footer(_gui_w, _gui_h, _s, _text) {
+    draw_set_alpha(0.7);
+    draw_set_color(make_colour_rgb(8, 8, 14));
+    draw_rectangle(0, _gui_h - (52 * _s), _gui_w, _gui_h, false);
+    draw_set_alpha(1);
+    draw_set_color(MENU_B_ACC);
+    draw_rectangle(0, _gui_h - (54 * _s), _gui_w, _gui_h - (52 * _s), false);
+    draw_set_font(fnt_menu);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(MENU_B_ACC);
+    draw_set_alpha(0.9);
+    draw_text_transformed(_gui_w / 2, _gui_h - (27 * _s), _text, 1.0 * _s, 1.0 * _s, 0);
+    draw_set_alpha(1);
+}
+
+function mf_pausa_draw(_pm, _t, _tr, _cajas) {
+    if (_t.ml) {
+        mf_tr_draw_movelist(_t);
+        return;
+    }
+    var _items = mf_pausa_items(_tr);
+    var _n = array_length(_items);
+    var _idx = clamp(_pm.idx, 0, _n - 1);
+    var _rh = 48;
+    var _cx = 640;
+    var _top = 360 - ((_n * _rh) div 2);
+    var _w = 640;
+    var _h = 40;
+    var _sl = 26;
+    draw_set_font(fnt_menu);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_alpha(1);
+    var _tw = 560;
+    var _th = 46;
+    mf_para(_cx - (_tw / 2) + (_sl / 2), _top - 80, _tw, _th, _sl, MENU_B_ACC, 1);
+    draw_set_alpha(1);
+    draw_set_color(MENU_B_INK);
+    draw_text_transformed(_cx, _top - 80 + (_th / 2), _tr ? "PAUSE - TRAINING" : "PAUSE", 1.1, 1.1, 0);
+    for (var _i = 0; _i < _n; _i++) {
+        var _y = _top + (_i * _rh);
+        var _sel = (_i == _idx);
+        var _off = _sel ? 24 : 0;
+        mf_strip(_cx - (_w / 2) + (_sl / 2) + _off, _y - (_h / 2), _w, _h, _sl, _sel, 1);
+        draw_set_alpha(1);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_color(_sel ? MENU_B_INK : MENU_B_TEXT);
+        draw_text_transformed(_cx + _off, _y, mf_pausa_label(_items[_i], _t, _cajas), _sel ? 0.9 : 0.8, _sel ? 0.9 : 0.8, 0);
+    }
+    mf_footer(1280, 720, 0.7, "UP/DOWN: MOVE   |   LEFT/RIGHT: CHANGE   |   ENTER: SELECT   |   ESC: RESUME");
+    draw_set_font(-1);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+function mf_olm_nuevo() {
+    return { open : false, idx : 0, confirm : false, cs : 0 };
+}
+
+function mf_olm_items() {
+    return ["resume", "moves", "music", "sfx", "leave"];
+}
+
+function mf_olm_label(_id) {
+    switch (_id) {
+        case "resume": return "RESUME";
+        case "moves":  return "MOVE LIST";
+        case "music":  return "MUSIC";
+        case "sfx":    return "SFX";
+        case "leave":  return "LEAVE MATCH";
+    }
+    return _id;
+}
+
+function mf_olm_abrir(_o) {
+    _o.open = true;
+    _o.idx = 0;
+    _o.confirm = false;
+    _o.cs = 0;
+}
+
+function mf_olm_tecla() {
+    if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace)) return true;
+    for (var g = 0; g < gamepad_get_device_count(); g += 1) {
+        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_start)) return true;
+    }
+    return false;
+}
+
+function mf_olm_step(_o, _t, _ch) {
+    if (_t.ml) {
+        mf_tr_ml_step(_t);
+        return "";
+    }
+    var _items = mf_olm_items();
+    var _n = array_length(_items);
+    _o.idx = clamp(_o.idx, 0, _n - 1);
+    var _px = 60;
+    var _w = 470;
+    var _ty0 = 250;
+    var _rh = 58;
+    var _bx = _px + 250;
+    var _bw = 170;
+    var _cx = 640;
+    var _up = keyboard_check_pressed(vk_up) || keyboard_check_pressed(ord("W"));
+    var _down = keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S"));
+    var _left = keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A"));
+    var _right = keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"));
+    var _ok = keyboard_check_pressed(vk_enter);
+    var _back = keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace);
+    for (var g = 0; g < gamepad_get_device_count(); g += 1) {
+        if (!gamepad_is_connected(g)) continue;
+        _up = _up || gamepad_button_check_pressed(g, gp_padu);
+        _down = _down || gamepad_button_check_pressed(g, gp_padd);
+        _left = _left || gamepad_button_check_pressed(g, gp_padl);
+        _right = _right || gamepad_button_check_pressed(g, gp_padr);
+        _ok = _ok || gamepad_button_check_pressed(g, gp_face1);
+        _back = _back || gamepad_button_check_pressed(g, gp_face2) || gamepad_button_check_pressed(g, gp_start);
+    }
+    var _tx = -1;
+    var _ty = -1;
+    if (mouse_check_button_pressed(mb_left)) {
+        _tx = device_mouse_x_to_gui(0);
+        _ty = device_mouse_y_to_gui(0);
+    }
+    if (_o.confirm) {
+        if (_left) _o.cs = 0;
+        if (_right) _o.cs = 1;
+        if (_tx >= 0 && abs(_ty - 455) <= 24) {
+            if (_tx >= _cx - 260 && _tx <= _cx - 40) { _o.cs = 0; _ok = true; }
+            else if (_tx >= _cx + 40 && _tx <= _cx + 260) { _o.cs = 1; _ok = true; }
+        }
+        if (_back) _o.confirm = false;
+        else if (_ok) {
+            if (_o.cs == 1) return "leave";
+            _o.confirm = false;
+        }
+        return "";
+    }
+    var _a = mf_aj();
+    var _cambio = false;
+    if (_tx >= 0 && _tx < _px + _w) {
+        for (var _i = 0; _i < _n; _i++) {
+            if (abs(_ty - (_ty0 + (_i * _rh))) <= 26) {
+                _o.idx = _i;
+                if ((_items[_i] == "music" || _items[_i] == "sfx") && _tx >= _bx && _tx <= _bx + _bw) {
+                    var _v = round(clamp((_tx - _bx) / _bw, 0, 1) * 10);
+                    if (_items[_i] == "music") _a.musica = _v; else _a.efectos = _v;
+                    _cambio = true;
+                } else {
+                    _ok = true;
+                }
+                break;
+            }
+        }
+    }
+    if (_up) _o.idx = (_o.idx + _n - 1) mod _n;
+    if (_down) _o.idx = (_o.idx + 1) mod _n;
+    var _step = (_right ? 1 : 0) - (_left ? 1 : 0);
+    switch (_items[_o.idx]) {
+        case "resume":
+            if (_ok) _o.open = false;
+        break;
+        case "moves":
+            if (_ok) {
+                _t.ml = true;
+                _t.ml_tab = 0;
+                _t.ml_idx = _ch;
+            }
+        break;
+        case "music":
+            if (_step != 0) { _a.musica = clamp(_a.musica + _step, 0, 10); _cambio = true; }
+        break;
+        case "sfx":
+            if (_step != 0) { _a.efectos = clamp(_a.efectos + _step, 0, 10); _cambio = true; }
+        break;
+        case "leave":
+            if (_ok) {
+                _o.confirm = true;
+                _o.cs = 0;
+            }
+        break;
+    }
+    if (_cambio) mf_aj_guardar();
+    if (_back) _o.open = false;
+    return "";
+}
+
+function mf_olm_draw(_o, _t) {
+    if (_t.ml) {
+        mf_tr_draw_movelist(_t);
+        return;
+    }
+    var _items = mf_olm_items();
+    var _n = array_length(_items);
+    var _px = 60;
+    var _py = 150;
+    var _w = 470;
+    var _h = 380;
+    var _sl = 18;
+    var _ty0 = 250;
+    var _rh = 58;
+    var _cx = 640;
+    var _red_txt = make_colour_rgb(255, 143, 143);
+    var _a = mf_aj();
+    draw_set_alpha(0.35);
+    draw_set_color(make_colour_rgb(6, 8, 14));
+    draw_rectangle(0, 0, 1280, 720, false);
+    mf_para(_px + _sl, _py - 50, _w, 50, _sl, MENU_B_DARK, 0.85);
+    mf_para(_px + _sl, _py - 50, 14, 50, _sl, MENU_B_ACC, 1);
+    mf_para(_px + _sl, _py, _w, _h, _sl, MENU_B_DARK, 0.6);
+    mf_para(_px + _sl, _py, 6, _h, _sl, MENU_B_ACC, 1);
+    draw_set_alpha(1);
+    draw_set_font(fnt_menu);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    mf_tr_txt(_px + 44, _py - 25, "PAUSE", 0.9, c_white);
+    for (var _i = 0; _i < _n; _i++) {
+        var _id = _items[_i];
+        var _y = _ty0 + (_i * _rh);
+        var _sel = (_i == _o.idx);
+        var _leave = (_id == "leave");
+        if (_sel) {
+            mf_para(_px + 34, _y - 24, _w - 30, 48, 14, _leave ? MENU_B_RED : MENU_B_ACC, 1);
+            draw_set_alpha(1);
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_middle);
+            draw_set_color(_leave ? c_white : MENU_B_INK);
+            draw_text_transformed(_px + 54, _y, mf_olm_label(_id), 0.9, 0.9, 0);
+        } else {
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_middle);
+            mf_tr_txt(_px + 54, _y, mf_olm_label(_id), 0.8, _leave ? _red_txt : c_white);
+        }
+        if (_id == "music" || _id == "sfx") {
+            var _v = ((_id == "music") ? _a.musica : _a.efectos) / 10;
+            var _bx = _px + 250;
+            var _bw = 170;
+            mf_para(_bx + 6, _y - 7, _bw, 14, 6, _sel ? MENU_B_INK : make_colour_rgb(44, 44, 52), _sel ? 0.5 : 1);
+            if (_v > 0) mf_para(_bx + 6, _y - 7, _bw * _v, 14, 6, _sel ? MENU_B_INK : MENU_B_ACC, 1);
+            draw_set_alpha(1);
+            draw_set_halign(fa_right);
+            draw_set_valign(fa_middle);
+            draw_set_color(_sel ? MENU_B_INK : MENU_B_TEXT);
+            draw_text_transformed(_px + _w - 22, _y, string(round(_v * 100)), 0.6, 0.6, 0);
+        }
+    }
+    var _by = _py + _h + 22;
+    mf_para(_px + _sl, _by, _w, 34, 14, c_black, 0.55);
+    draw_set_alpha(1);
+    if ((current_time div 500) mod 2 == 0) {
+        draw_set_color(MENU_B_RED);
+        draw_circle(_px + 30, _by + 17, 5, false);
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    mf_tr_txt(_px + 44, _by + 17, "MATCH IS LIVE  -  YOUR OPPONENT CANNOT SEE THIS MENU", 0.4, make_colour_rgb(232, 232, 240));
+    if (_o.confirm) {
+        draw_set_alpha(0.6);
+        draw_set_color(c_black);
+        draw_rectangle(0, 0, 1280, 720, false);
+        draw_set_alpha(1);
+        mf_para(_cx - 340 + 24, 330, 680, 190, 24, MENU_B_DARK, 0.98);
+        mf_para(_cx - 340 + 24, 330, 16, 190, 24, MENU_B_RED, 1);
+        draw_set_alpha(1);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        mf_tr_txt(_cx + 12, 372, "LEAVE THE MATCH?", 1.0, c_white);
+        mf_tr_txt(_cx + 12, 410, "YOU FORFEIT AND THE OPPONENT WINS", 0.4, make_colour_rgb(182, 185, 205));
+        for (var _b = 0; _b < 2; _b++) {
+            var _bxx = (_b == 0) ? (_cx - 260) : (_cx + 40);
+            var _on = (_o.cs == _b);
+            var _bc = (_b == 0) ? make_colour_rgb(50, 190, 90) : MENU_B_RED;
+            mf_para(_bxx + 14, 432, 220, 46, 14, _on ? _bc : make_colour_rgb(34, 36, 47), 1);
+            draw_set_alpha(1);
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+            draw_set_color(_on ? c_white : make_colour_rgb(138, 142, 164));
+            draw_text_transformed(_bxx + 117, 456, (_b == 0) ? "STAY" : "LEAVE", 0.8, 0.8, 0);
+        }
+    }
+    draw_set_font(-1);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+function mf_stage_preview(_id, _x, _y, _w, _h, _tint) {
+    var _k = _w / 1280;
+    var _r = [_x, _y, _x + _w, _y + _h];
+    var _cx = (FG_STAGE_W - FG_CAM_W) / 2;
+    fg_draw_escenario(_id, false, _cx, _x, _y + FG_PISO * _k, FG_ZOOM * _k, _r, _tint);
+    fg_draw_escenario(_id, true, _cx, _x, _y + FG_PISO * _k, FG_ZOOM * _k, _r, _tint);
+}
+
+function mf_draw_stage_sel(_s, _online) {
+    var _gui_w = 1280;
+    var _gui_h = 720;
+    var _sc = 1;
+    var _t = current_time;
+    var _cx = _gui_w / 2;
+    var _lista = fg_escenarios();
+    var _total = array_length(_lista);
+    var _chosen = (_s.stage_step == 2);
+    var _cur = _chosen ? _s.stage : _s.stage_cur;
+    var _label = _lista[_cur].nombre;
+    draw_set_font(fnt_menu);
+    mf_draw_bg(_gui_w, _gui_h, _sc, 0.8);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    mf_text_outline(50 * _sc, 52 * _sc, MF_TITULO, 2.1 * _sc, make_colour_rgb(236, 236, 236), c_black, max(2, round(3 * _sc)));
+    draw_set_halign(fa_right);
+    draw_set_valign(fa_top);
+    draw_set_alpha(1);
+    draw_set_color(MENU_B_ACC);
+    draw_text_transformed(_gui_w - (50 * _sc), 30 * _sc, "SELECT STAGE", 1.5 * _sc, 1.5 * _sc, 0);
+    draw_set_color(make_colour_rgb(220, 222, 230));
+    draw_text_ext_transformed(_gui_w - (50 * _sc), 78 * _sc, _online ? "Player 1 picks the stage." : "Pick where the fight happens.", 22 * _sc, 420 * _sc, 1.0 * _sc, 1.0 * _sc, 0);
+    var _pw = 560 * _sc;
+    var _ph = 315 * _sc;
+    var _px = _cx - (_pw / 2);
+    var _py = 120 * _sc;
+    var _pulse = _chosen ? (0.6 + (dsin(_t / 3) * 0.4)) : 1;
+    mf_stage_preview(_cur, _px, _py, _pw, _ph, c_white);
+    var _bc = _chosen ? merge_colour(MENU_B_ACC, c_white, 1 - _pulse) : MENU_B_ACC;
+    var _bl = 5 * _sc;
+    draw_set_alpha(1);
+    draw_set_color(_bc);
+    draw_rectangle(_px - _bl, _py - _bl, _px + _pw + _bl, _py, false);
+    draw_rectangle(_px - _bl, _py + _ph, _px + _pw + _bl, _py + _ph + _bl, false);
+    draw_rectangle(_px - _bl, _py, _px, _py + _ph, false);
+    draw_rectangle(_px + _pw, _py, _px + _pw + _bl, _py + _ph, false);
+    if (!_chosen) {
+        var _nudge = dsin(_t / 4) * 6 * _sc;
+        var _ah = 34 * _sc;
+        var _ay = _py + (_ph / 2);
+        draw_set_color(MENU_B_ACC);
+        draw_triangle(_px - (50 * _sc) + _nudge, _ay, _px - (22 * _sc) + _nudge, _ay - _ah, _px - (22 * _sc) + _nudge, _ay + _ah, false);
+        draw_triangle(_px + _pw + (50 * _sc) - _nudge, _ay, _px + _pw + (22 * _sc) - _nudge, _ay - _ah, _px + _pw + (22 * _sc) - _nudge, _ay + _ah, false);
+    }
+    var _nw = 520 * _sc;
+    var _nh = 56 * _sc;
+    var _nsl = 24 * _sc;
+    var _ny = _py + _ph + (24 * _sc);
+    mf_para(_cx - (_nw / 2) + (_nsl / 2), _ny, _nw, _nh, _nsl, MENU_B_ACC, 1);
+    mf_para(_cx + (_nw / 2) + (_nsl / 2) + (6 * _sc), _ny, 16 * _sc, _nh, _nsl, MENU_B_RED, 1);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_alpha(1);
+    draw_set_color(MENU_B_INK);
+    draw_text_transformed(_cx, _ny + (_nh / 2), _label, 1.4 * _sc, 1.4 * _sc, 0);
+    draw_set_color(make_colour_rgb(205, 208, 220));
+    draw_text_transformed(_cx, _ny + _nh + (20 * _sc), "STAGE " + string(_cur + 1) + " / " + string(_total), 0.8 * _sc, 0.8 * _sc, 0);
+    var _tw = 96 * _sc;
+    var _th = 54 * _sc;
+    var _tg = 12 * _sc;
+    var _tx0 = _cx - (((_total * (_tw + _tg)) - _tg) / 2);
+    var _ty = _ny + _nh + (42 * _sc);
+    for (var _i = 0; _i < _total; _i++) {
+        var _x = _tx0 + (_i * (_tw + _tg));
+        var _on = (_i == _cur);
+        mf_stage_preview(_i, _x, _ty, _tw, _th, _on ? c_white : make_colour_rgb(120, 120, 128));
+        draw_set_alpha(1);
+        draw_set_color(_on ? MENU_B_ACC : make_colour_rgb(70, 74, 92));
+        var _lw = (_on ? 4 : 2) * _sc;
+        draw_rectangle(_x, _ty, _x + _tw, _ty + _lw, false);
+        draw_rectangle(_x, _ty + _th - _lw, _x + _tw, _ty + _th, false);
+        draw_rectangle(_x, _ty, _x + _lw, _ty + _th, false);
+        draw_rectangle(_x + _tw - _lw, _ty, _x + _tw, _ty + _th, false);
+    }
+    mf_footer(_gui_w, _gui_h, _sc, _chosen ? "STARTING..." : "MOVE: [LEFT/RIGHT]   |   CONFIRM: [LIGHT ATTACK]");
+    draw_set_font(-1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+#macro MF_TOUCH_PC false
+
+function mf_touch_nuevo() {
+    var _t = { activo : MF_TOUCH_PC || (os_type == os_android) || (os_type == os_ios),
+               pad_h : 0, pad_v : 0, stick_x : 0, stick_y : 0,
+               a_down : false, c_down : false, b_down : false, ex_down : false, pausa_down : false, pausa_prev : false, pausa_pressed : false,
+               pad_x : 0, pad_y : 0, pad_r : 0, dead_r : 0, btn_r : 0,
+               a_x : 0, a_y : 0, c_x : 0, c_y : 0, b_x : 0, b_y : 0, ex_x : 0, ex_y : 0, pausa_x : 0, pausa_y : 0, pausa_r : 0 };
+    mf_touch_layout(_t);
+    return _t;
+}
+
+function mf_touch_layout(_t) {
+    var _gw = 1280;
+    var _gh = 720;
+    var _unit = min(_gw, _gh);
+    _t.pad_r = _unit * 0.16;
+    _t.dead_r = _t.pad_r * 0.35;
+    _t.pad_x = _t.pad_r * 1.35;
+    _t.pad_y = _gh - _t.pad_r * 1.35;
+    _t.btn_r = _unit * 0.095;
+    _t.b_x = _gw - _t.btn_r * 1.5;
+    _t.b_y = _gh - _t.btn_r * 2.9;
+    _t.a_x = _t.b_x - _t.btn_r * 2.3;
+    _t.a_y = _gh - _t.btn_r * 1.5;
+    _t.pausa_r = _unit * 0.045;
+    _t.pausa_x = _gw - _t.pausa_r * 1.6;
+    _t.pausa_y = _t.pausa_r * 1.6;
+    _t.c_x = _t.a_x;
+    _t.c_y = _t.a_y - _t.btn_r * 2.6;
+    _t.ex_x = _t.a_x - _t.btn_r * 2.3;
+    _t.ex_y = _t.b_y;
+}
+
+function mf_touch_step(_t, _usar) {
+    _t.pausa_prev = _t.pausa_down;
+    _t.a_down = false;
+    _t.c_down = false;
+    _t.b_down = false;
+    _t.ex_down = false;
+    _t.pausa_down = false;
+    _t.pad_h = 0;
+    _t.pad_v = 0;
+    _t.stick_x = 0;
+    _t.stick_y = 0;
+    _t.pausa_pressed = false;
+    if (!_t.activo || !_usar) return;
+    var _px = 0;
+    var _py = 0;
+    var _pad = false;
+    for (var i = 0; i < 5; i += 1) {
+        if (!device_mouse_check_button(i, mb_left)) continue;
+        var _mx = device_mouse_x_to_gui(i);
+        var _my = device_mouse_y_to_gui(i);
+        if (point_distance(_mx, _my, _t.pausa_x, _t.pausa_y) <= _t.pausa_r * 1.4) { _t.pausa_down = true; continue; }
+        if (point_distance(_mx, _my, _t.b_x, _t.b_y) <= _t.btn_r * 1.2) { _t.b_down = true; continue; }
+        if (point_distance(_mx, _my, _t.a_x, _t.a_y) <= _t.btn_r * 1.2) { _t.a_down = true; continue; }
+        if (point_distance(_mx, _my, _t.c_x, _t.c_y) <= _t.btn_r * 1.2) { _t.c_down = true; continue; }
+        if (point_distance(_mx, _my, _t.ex_x, _t.ex_y) <= _t.btn_r * 1.2) { _t.ex_down = true; continue; }
+        if (!_pad && _mx < 640) {
+            _pad = true;
+            _px = _mx;
+            _py = _my;
+        }
+    }
+    if (_pad) {
+        var _dx = _px - _t.pad_x;
+        var _dy = _py - _t.pad_y;
+        var _dist = point_distance(0, 0, _dx, _dy);
+        var _ang = point_direction(0, 0, _dx, _dy);
+        var _cl = min(_dist, _t.pad_r);
+        _t.stick_x = lengthdir_x(_cl, _ang);
+        _t.stick_y = lengthdir_y(_cl, _ang);
+        if (_dist > _t.dead_r) {
+            var _snap = round(_ang / 45) * 45;
+            _t.pad_h = sign(round(lengthdir_x(1, _snap)));
+            _t.pad_v = sign(round(lengthdir_y(1, _snap)));
+        }
+    }
+    _t.pausa_pressed = _t.pausa_down && !_t.pausa_prev;
+}
+
+function mf_touch_bits(_t) {
+    var _i = 0;
+    if (_t.pad_h < 0) _i |= FG_IN_L;
+    if (_t.pad_h > 0) _i |= FG_IN_R;
+    if (_t.pad_v < 0) _i |= FG_IN_U;
+    if (_t.pad_v > 0) _i |= FG_IN_D;
+    if (_t.a_down || _t.ex_down) _i |= FG_IN_LP;
+    if (_t.c_down || _t.ex_down) _i |= FG_IN_MP;
+    if (_t.b_down) _i |= FG_IN_HP;
+    return _i;
+}
+
+function mf_touch_btn(_x, _y, _r, _col, _txt, _on, _idle, _live, _scale) {
+    draw_set_alpha(_on ? _live : _idle);
+    draw_set_color(_on ? _col : c_black);
+    draw_circle(_x, _y, _r, false);
+    draw_set_alpha(_on ? 1 : 0.8);
+    draw_set_color(_col);
+    for (var _k = 0; _k < 4; _k++) draw_circle(_x, _y, _r - _k, true);
+    draw_set_alpha(_on ? 1 : 0.92);
+    draw_set_color(c_white);
+    draw_text_transformed(_x, _y, _txt, _scale, _scale, 0);
+}
+
+function mf_touch_draw(_t) {
+    if (!_t.activo) return;
+    var _idle = 0.35;
+    var _live = 0.6;
+    var _acc = make_colour_rgb(255, 176, 32);
+    var _dark = make_colour_rgb(12, 14, 22);
+    draw_set_circle_precision(32);
+    draw_set_font(fnt_menu);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_alpha(_idle);
+    draw_set_color(_dark);
+    draw_circle(_t.pad_x, _t.pad_y, _t.pad_r, false);
+    draw_set_alpha(0.8);
+    draw_set_color(_acc);
+    for (var _k = 0; _k < 4; _k++) draw_circle(_t.pad_x, _t.pad_y, _t.pad_r - _k, true);
+    draw_set_alpha(0.14);
+    draw_set_color(c_white);
+    draw_circle(_t.pad_x, _t.pad_y, _t.pad_r * 0.35, true);
+    for (var _a = 0; _a < 360; _a += 90) {
+        mf_tr_arrow(_t.pad_x + lengthdir_x(_t.pad_r * 0.78, _a), _t.pad_y + lengthdir_y(_t.pad_r * 0.78, _a), _a, 0.65, _t.pad_r * 0.1);
+    }
+    var _moving = (_t.pad_h != 0 || _t.pad_v != 0);
+    draw_set_alpha(_moving ? 0.9 : 0.55);
+    draw_set_color(_acc);
+    draw_circle(_t.pad_x + _t.stick_x, _t.pad_y + _t.stick_y, _t.pad_r * 0.4, false);
+    draw_set_alpha(1);
+    draw_set_color(_dark);
+    for (var _k2 = 0; _k2 < 3; _k2++) draw_circle(_t.pad_x + _t.stick_x, _t.pad_y + _t.stick_y, (_t.pad_r * 0.4) - _k2, true);
+    draw_set_font(fnt_menu);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    mf_touch_btn(_t.a_x, _t.a_y, _t.btn_r, make_colour_rgb(50, 190, 90), "A", _t.a_down, _idle, _live, 1);
+    mf_touch_btn(_t.c_x, _t.c_y, _t.btn_r, make_colour_rgb(60, 130, 230), "C", _t.c_down, _idle, _live, 1);
+    mf_touch_btn(_t.b_x, _t.b_y, _t.btn_r, make_colour_rgb(160, 80, 220), "B", _t.b_down, _idle, _live, 1);
+    mf_touch_btn(_t.ex_x, _t.ex_y, _t.btn_r, _acc, "EX", _t.ex_down, _idle, _live + 0.15, 0.8);
+    draw_set_alpha(_t.pausa_down ? _live : _idle);
+    draw_set_color(_t.pausa_down ? _acc : _dark);
+    draw_circle(_t.pausa_x, _t.pausa_y, _t.pausa_r, false);
+    draw_set_alpha(0.85);
+    draw_set_color(c_white);
+    for (var _k3 = 0; _k3 < 3; _k3++) draw_circle(_t.pausa_x, _t.pausa_y, _t.pausa_r - _k3, true);
+    draw_set_alpha(0.95);
+    draw_rectangle(_t.pausa_x - _t.pausa_r * 0.28, _t.pausa_y - _t.pausa_r * 0.35, _t.pausa_x - _t.pausa_r * 0.10, _t.pausa_y + _t.pausa_r * 0.35, false);
+    draw_rectangle(_t.pausa_x + _t.pausa_r * 0.10, _t.pausa_y - _t.pausa_r * 0.35, _t.pausa_x + _t.pausa_r * 0.28, _t.pausa_y + _t.pausa_r * 0.35, false);
+    draw_set_font(-1);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+function mf_atras_movil() {
+    return (os_type == os_android) && keyboard_check_pressed(vk_backspace);
 }

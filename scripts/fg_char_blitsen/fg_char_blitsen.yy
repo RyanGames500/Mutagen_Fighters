@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_blitsen",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_blitsen",
+  "parent":{
+    "name":"JOE",
+    "path":"folders/PERSONAJES/JOE.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

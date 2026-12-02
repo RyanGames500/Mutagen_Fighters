@@ -45,7 +45,9 @@ if (is_undefined(_s)) {
     exit;
 }
 
-if (_s.phase == FG_PH_SELECT) {
+if (_s.phase == FG_PH_SELECT && (_s.stage_step == 1 || (_s.stage_step == 2 && _s.ph_t < FG_SEL_PRE))) {
+    mf_draw_stage_sel(_s, estado == "online" || estado == "espectador");
+} else if (_s.phase == FG_PH_SELECT) {
     mf_draw_select(_s, ["P1", (estado == "cpu" || estado == "training") ? "CPU" : "P2"], css);
 } else {
     fg_camara(_s, cam);
@@ -55,12 +57,21 @@ if (_s.phase == FG_PH_SELECT) {
         _s.pl[0].hp = trn.hp[0];
         _s.pl[1].hp = trn.hp[1];
     }
-    mf_draw_hud(_s, nombres, hud);
+    if (fg_intro_activa(_s)) fg_draw_intro_barras(_s);
+    else mf_draw_hud(_s, nombres, hud);
     if (estado == "training") {
         _s.pl[0].hp = fg_ch(_s.pl[0]).hp;
         _s.pl[1].hp = fg_ch(_s.pl[1]).hp;
-        mf_tr_draw(trn);
+        if (!pausa) mf_tr_draw(trn);
     }
+    if (pausa) {
+        draw_set_alpha(0.35);
+        draw_set_colour(make_colour_rgb(6, 8, 14));
+        draw_rectangle(0, 0, 1280, 720, false);
+        draw_set_alpha(1);
+        mf_pausa_draw(pmenu, trn, estado == "training", ver_cajas);
+    }
+    if (olm.open && estado == "online") mf_olm_draw(olm, trn);
     draw_set_halign(fa_center);
     if (_s.over == 1 && _s.ph_t >= FG_OVER_WAIT && estado == "online") {
         var _ry = [_s.pl[0].ok, _s.pl[1].ok];

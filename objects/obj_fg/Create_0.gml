@@ -60,6 +60,11 @@ gm_nombre = 0;
 gm_nombre_t = 0;
 gm_nombre_viejo = "";
 trn = mf_tr_nuevo();
+pausa = false;
+pmenu = mf_pausa_nueva();
+touch = mf_touch_nuevo();
+touch_vis = false;
+olm = mf_olm_nuevo();
 
 ini_open("pelea.ini");
 ip_host = ini_read_string("red", "ip", ip_host);
@@ -141,6 +146,9 @@ terminar = function() {
     }
     esp_ganador = -1;
     menu.reps_ok = false;
+    pausa = false;
+    olm.open = false;
+    trn.ml = false;
     if (!is_undefined(mirador)) { mirador.destroy(); mirador = undefined; }
     gano_abandono = false;
     rep = undefined;
@@ -174,6 +182,7 @@ iniciar_local = function(_cpu) {
     rep_empezar(_seed);
     global.fg_bot_seq = [-1, -1];
     nombres = _cpu ? ["TU", "CPU"] : ["J1", "J2"];
+    trn = mf_tr_nuevo();
     yo = 0;
     clock.reset();
     estado = _cpu ? "cpu" : "local";
@@ -216,8 +225,9 @@ iniciar_online = function(_host) {
         local_player : yo,
         transport : _t,
         game : fg_game(),
-        input_delay : mf_aj().delay,
-        input_delay_max : max(6, mf_aj().delay),
+        input_delay : 1,
+        input_delay_max : 3,
+        delay_ping : [100, 200],
         start_delay_ms : cfg.start_delay_ms,
         version : fg_version()
     });
@@ -299,8 +309,9 @@ gamdato_conectar = function(_mm) {
         local_player : yo,
         transport : red,
         game : fg_game(),
-        input_delay : mf_aj().delay,
-        input_delay_max : max(6, mf_aj().delay),
+        input_delay : 1,
+        input_delay_max : 3,
+        delay_ping : [100, 200],
         start_delay_ms : cfg.start_delay_ms,
         version : fg_version()
     });

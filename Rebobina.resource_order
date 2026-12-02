@@ -1,6 +1,7 @@
 {
   "FolderOrderSettings":[],
   "ResourceOrderSettings":[
+    {"name":"fg_char_blitsen","order":2,"path":"scripts/fg_char_blitsen/fg_char_blitsen.yy",},
     {"name":"fg_char_joe","order":1,"path":"scripts/fg_char_joe/fg_char_joe.yy",},
     {"name":"fg_draw","order":6,"path":"scripts/fg_draw/fg_draw.yy",},
     {"name":"fg_eventos","order":5,"path":"scripts/fg_eventos/fg_eventos.yy",},
