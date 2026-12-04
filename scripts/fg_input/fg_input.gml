@@ -64,7 +64,8 @@ function fg_bot_input(_s, _i) {
         if (_o.mv == FG_MV_LOW || _o.mv == FG_MV_LOWM) _in |= FG_IN_D;
         return _in;
     }
-    if (_o.pj_on == 1 && irandom(9) < 5) return _back;
+    if ((_o.pj_on == 1 || fg_balas_vivas(_o)) && irandom(9) < 5) return _back;
+    if (fg_ch(_p).bot_zoner == 1) return fg_bot_zoner(_p, _o, _dist, _fwd, _back);
     if (_dist > 380) {
         if (irandom(40) == 0 && _p.pj_on == 0) {
             fg_bot_seq_start(_i);
@@ -83,6 +84,24 @@ function fg_bot_input(_s, _i) {
         else if (_r < 9) _in |= _back;
     }
     return fg_bot_seq(_i, _fwd, _in);
+}
+
+function fg_bot_zoner(_p, _o, _dist, _fwd, _back) {
+    var _cb = (_p.cg_b >= FG_CARGA || _p.cg_bt > 0);
+    var _cd = (_p.cg_d >= FG_CARGA || _p.cg_dt > 0);
+    if (_o.h > 0 && _dist < 300 && _cd && irandom(3) == 0) return FG_IN_U | FG_IN_HP;
+    if (_dist < 110) {
+        var _r = irandom(11);
+        if (_r == 0) return FG_IN_LP;
+        if (_r == 1) return FG_IN_D | FG_IN_HP;
+        if (_r == 2) return FG_IN_D | FG_IN_MP;
+        if (_r == 3 && _p.mun >= 2) return _back | FG_IN_MP;
+        return _back | FG_IN_D;
+    }
+    if (_dist > 220 && _cb && !fg_balas_vivas(_p) && irandom(14) == 0) return _fwd | FG_IN_LP;
+    if (_dist > 150 && _dist < 380 && _p.mun > 0 && irandom(40) == 0) return _fwd | FG_IN_MP;
+    if (_dist > 600 && irandom(2) == 0) return _fwd;
+    return _back | FG_IN_D;
 }
 
 global.fg_bot_seq = [-1, -1];

@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_super_combo",
   "parent":{
-    "name":"Voces",
-    "path":"folders/SONIDOS/Voces.yy",
+    "name":"SFX",
+    "path":"folders/sound/SFX.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

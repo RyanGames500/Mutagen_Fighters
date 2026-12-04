@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_mega_combo",
   "parent":{
-    "name":"Voces",
-    "path":"folders/SONIDOS/Voces.yy",
+    "name":"combos",
+    "path":"folders/sound/combos.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

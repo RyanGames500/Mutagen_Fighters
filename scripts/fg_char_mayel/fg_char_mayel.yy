@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_mayel",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_mayel",
+  "parent":{
+    "name":"Mayel",
+    "path":"folders/PERSONAJES/Mayel.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

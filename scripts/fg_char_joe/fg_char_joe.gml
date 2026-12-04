@@ -50,20 +50,29 @@ function fg_char_joe() {
     fg_golpe_caja(c, FG_AEREO_FUERTE, 17, 103, 30, 128);
     fg_golpe_impacto(c, FG_AEREO_FUERTE, 900, 12);
     fg_golpe_tabla(c, FG_AEREO_FUERTE, [0, 0, 3, 1, 6, 2, 9, 3, 12, 4, 16, 5, 20, 6, 24, 7, 27, 8]);
-    fg_golpe(c, FG_ADELANTE_MEDIO, spr_blocky_light_ground2, 10, 3, 17, 10);
-    fg_golpe_avance(c, FG_ADELANTE_MEDIO, 1400, 2);
-    fg_golpe_tabla(c, FG_ADELANTE_MEDIO, [0, 12, 4, 13, 10, 14, 12, 15, 16, 16, 22, 17]);
-
-    fg_golpe(c, FG_ATRAS_MEDIO, spr_blocky_light_ground2, 8, 4, 16, 9);
-    fg_golpe_levanta_aire(c, FG_ATRAS_MEDIO, 1700);
-    fg_golpe_tabla(c, FG_ATRAS_MEDIO, [0, 6, 3, 7, 7, 8, 8, 9, 10, 10, 12, 11, 22, 7]);
-
-    fg_golpe(c, FG_ADELANTE_DEBIL, spr_blocky_light_ground, 7, 3, 14, 6);
-    fg_golpe_avance(c, FG_ADELANTE_DEBIL, 1800, 3);
-    fg_golpe_tabla(c, FG_ADELANTE_DEBIL, [0, 11, 4, 12, 7, 13, 10, 14, 15, 15, 19, 16, 22, 17]);
 
     fg_golpe(c, FG_DEBIL_2, spr_blocky_light_ground, 4, 3, 11, 5);
+    fg_golpe_avance(c, FG_DEBIL_2, 1800, 1);
     fg_golpe_tabla(c, FG_DEBIL_2, [0, 7, 2, 8, 4, 9, 6, 10, 12, 11]);
+
+    var l3 = fg_cadena(c, FG_DEBIL_2, FG_IN_LP, spr_blocky_light_ground, 4, 3, 16, 6);
+    fg_golpe_caja(c, l3, 0, 77, 108, 140);
+    fg_golpe_tipo(c, l3, 0, 1200);
+    fg_golpe_impacto(c, l3, 300, 12);
+    fg_golpe_avance(c, l3, 700, 1);
+    fg_golpe_tabla(c, l3, [0, 12, 4, 13, 7, 14, 13, 15]);
+
+    var m2 = fg_cadena(c, FG_MEDIO, FG_IN_MP, spr_blocky_light_ground2, 6, 3, 12, 7);
+    fg_golpe_caja(c, m2, 36, 100, 69, 131);
+    fg_golpe_avance(c, m2, 470, 1);
+    fg_golpe_tabla(c, m2, [0, 5, 2, 6, 4, 7, 6, 8, 9, 9, 12, 10, 15, 11]);
+
+    var m3 = fg_cadena(c, m2, FG_IN_MP, spr_blocky_light_ground2, 4, 3, 16, 10);
+    fg_golpe_caja(c, m3, 30, 81, 67, 128);
+    fg_golpe_tipo(c, m3, 0, 1200);
+    fg_golpe_impacto(c, m3, 300, 12);
+    fg_golpe_avance(c, m3, 700, 1);
+    fg_golpe_tabla(c, m3, [0, 12, 2, 13, 4, 14, 9, 15]);
 
     fg_golpe_tabla(c, FG_LANZA, [0, 4, 4, 5, 8, 6, 12, 7, 16, 8, 20, 9, 24, 10, 28, 11, 32, 12, 36, 13, 40, 14, 44, 15, 50, 16, 55, 17]);
 

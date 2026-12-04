@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"fg_char_blitsen",
   "parent":{
-    "name":"JOE",
-    "path":"folders/PERSONAJES/JOE.yy",
+    "name":"Blitsen",
+    "path":"folders/PERSONAJES/Blitsen.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

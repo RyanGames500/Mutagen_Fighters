@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_lex",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_lex",
+  "parent":{
+    "name":"LEX",
+    "path":"folders/PERSONAJES/LEX.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

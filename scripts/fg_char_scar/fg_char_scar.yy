@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_scar",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_scar",
+  "parent":{
+    "name":"Scar",
+    "path":"folders/PERSONAJES/Scar.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

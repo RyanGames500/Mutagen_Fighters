@@ -198,6 +198,27 @@ function mf_draw_hud(_s, _names, _m) {
         draw_text(_nx - 2, _ny + 2, _names[i]);
         draw_set_color(c_white);
         draw_text(_nx, _ny, _names[i]);
+        if (_c.mun_max > 0) {
+            var _nw = string_width(_names[i]);
+            var _mt = "x" + string(_p.mun);
+            var _tw = string_width(_mt);
+            var _ax = (i == 0) ? (_nx + _nw + 14) : (_nx - _nw - 34 - _tw);
+            var _ay = _ny - 8;
+            var _llena = (_p.mun > 0);
+            draw_set_color(c_black);
+            draw_rectangle(_ax - 2, _ay + 4, _ax + 12, _ay + 36, false);
+            draw_triangle(_ax - 2, _ay + 11, _ax + 12, _ay + 11, _ax + 5, _ay - 1, false);
+            draw_set_color(_llena ? make_colour_rgb(230, 180, 60) : make_colour_rgb(70, 70, 80));
+            draw_rectangle(_ax, _ay + 12, _ax + 10, _ay + 34, false);
+            draw_set_color(_llena ? make_colour_rgb(200, 90, 40) : make_colour_rgb(55, 55, 62));
+            draw_triangle(_ax, _ay + 12, _ax + 10, _ay + 12, _ax + 5, _ay + 2, false);
+            draw_set_halign(fa_left);
+            draw_set_color(c_black);
+            draw_text(_ax + 22, _ny + 2, _mt);
+            draw_set_color(_llena ? make_colour_rgb(255, 220, 120) : c_gray);
+            draw_text(_ax + 20, _ny, _mt);
+            draw_set_halign((i == 0) ? fa_left : fa_right);
+        }
         var _nxi = (i == 0) ? (_bx - _bw + 12) : (_bx + _bw - 12);
         var _cy = _margin + 4;
         draw_set_color(c_black);
@@ -1177,7 +1198,7 @@ function css_b_fx_draw(_fx, _s, _box) {
     draw_set_alpha(1);
 }
 
-function css_b_fighter(_spr, _frame, _x, _feet, _h, _s, _flip, _col, _pal = -1) {
+function css_b_fighter(_spr, _frame, _x, _feet, _h, _s, _flip, _col, _pal = -1, _pi = 1) {
     if (!sprite_exists(_spr)) return;
     var _sc = max(1, round((_h * _s) / sprite_get_height(_spr)));
     var _fr = _frame mod sprite_get_number(_spr);
@@ -1190,6 +1211,14 @@ function css_b_fighter(_spr, _frame, _x, _feet, _h, _s, _flip, _col, _pal = -1) 
     if (_pal != -1) fg_pal_set(_pal, 1);
     draw_sprite_ext(_spr, _fr, _x, _py, _flip ? -_sc : _sc, _sc, 0, _col, 1);
     if (_pal != -1) fg_pal_reset();
+}
+
+function css_b_pal(_c, _espejo) {
+    var _pb = _c[$ "pal_base"];
+    if (is_undefined(_pb)) _pb = 0;
+    var _i = _pb + (_espejo ? 1 : 0);
+    if (_i <= 0 || is_undefined(_c[$ "paleta"])) return [-1, 0];
+    return [_c.paleta, _i];
 }
 
 function mf_cara(_c) {
@@ -1234,8 +1263,10 @@ function mf_draw_select(_s, _tags, _m) {
     var _feet = _gui_h * 0.89;
     var _fr = _t div 130;
     var _same = (_cu[0] == _cu[1]);
-    css_b_fighter(_c1.spr.idle, _fr, _gui_w * 0.17, _feet, 340, _s1, false, c_white);
-    css_b_fighter(_c2.spr.idle, _fr, _gui_w * 0.83, _feet, 340, _s1, true, c_white, (_same && !is_undefined(_c2[$ "paleta"])) ? _c2.paleta : -1);
+    var _p1 = css_b_pal(_c1, false);
+    var _p2 = css_b_pal(_c2, _same);
+    css_b_fighter(_c1.spr.idle, _fr, _gui_w * 0.17, _feet, 340, _s1, false, c_white, _p1[0], _p1[1]);
+    css_b_fighter(_c2.spr.idle, _fr, _gui_w * 0.83, _feet, 340, _s1, true, c_white, _p2[0], _p2[1]);
     css_b_text(40 * _s1, 34 * _s1, MF_TITULO, 1.0 * _s1, 1.0 * _s1, make_colour_rgb(236, 236, 236), fa_left, 1);
     draw_set_color(MENU_B_ACC);
     draw_rectangle(40 * _s1, 58 * _s1, 150 * _s1, 62 * _s1, false);
@@ -1336,8 +1367,10 @@ function mf_draw_vs(_s, _tags, _f) {
     draw_set_alpha(1);
     var _feet = _gui_h * 0.86;
     var _fr = current_time div 130;
-    css_b_fighter(_c1.spr.idle, _fr, (_gui_w * 0.2) + _dl + _ox, _feet + _oy, 430, _s1, false, c_white);
-    css_b_fighter(_c2.spr.idle, _fr, (_gui_w * 0.8) + _dr + _ox, _feet + _oy, 430, _s1, true, c_white, (_same && !is_undefined(_c2[$ "paleta"])) ? _c2.paleta : -1);
+    var _p1 = css_b_pal(_c1, false);
+    var _p2 = css_b_pal(_c2, _same);
+    css_b_fighter(_c1.spr.idle, _fr, (_gui_w * 0.2) + _dl + _ox, _feet + _oy, 430, _s1, false, c_white, _p1[0], _p1[1]);
+    css_b_fighter(_c2.spr.idle, _fr, (_gui_w * 0.8) + _dr + _ox, _feet + _oy, 430, _s1, true, c_white, _p2[0], _p2[1]);
     var _ph = 96 * _s1;
     var _pw = 420 * _s1;
     var _pl = 24 * _s1;
@@ -1707,7 +1740,7 @@ function mf_tr_entradas(_s, _t, _k0, _k1) {
         return [_p1, (_d.face == 1) ? _e : mf_tr_espejo(_e)];
     }
     var _back = (_o.x > _d.x) ? FG_IN_L : FG_IN_R;
-    var _amenaza = (_o.st == FG_ST_ATK || _o.pj_on == 1 || _d.st == FG_ST_BLOCK);
+    var _amenaza = (_o.st == FG_ST_ATK || _o.pj_on == 1 || fg_balas_vivas(_o) || _d.st == FG_ST_BLOCK);
     var _in = 0;
     switch (_t.dummy) {
         case 1: _in = FG_IN_D; break;
@@ -2262,6 +2295,8 @@ function mf_tr_cmd_txt(_cmd, _aire) {
         case FG_CMD_BF:    _r = "B F"; break;
         case FG_CMD_BB:    _r = "B B"; break;
         case FG_CMD_SUPER: _r = "D DF F D DF F"; break;
+        case FG_CMD_CARGA_AF: _r = "HOLD B F"; break;
+        case FG_CMD_CARGA_AA: _r = "HOLD D U"; break;
     }
     if (_aire) _r = "AIR " + _r;
     return _r;
@@ -2306,12 +2341,24 @@ function mf_tr_ml_filas(_c, _tab) {
             ["SPIN KICK", "F + M", 0, 0, FG_ADELANTE_MEDIO],
             ["HIGH KICK", "B + M", 0, 0, FG_ATRAS_MEDIO],
             ["LONG PUNCH", "F + L", 0, 0, FG_ADELANTE_DEBIL],
-            ["ONE-TWO", "L, L", 0, 0, FG_DEBIL_2]
+            ["ONE-TWO", "L, L", 0, 0, FG_DEBIL_2],
+            ["FORWARD HEAVY", "F + H", 0, 0, FG_ADELANTE_FUERTE]
         ];
         var _f = [];
         for (var k = 0; k < 9; k++) array_push(_f, _n[k]);
-        for (var j = 0; j < array_length(_ex); j++) if (_c.anim[_ex[j][4]].spr != -1) array_push(_f, _ex[j]);
-        array_push(_f, _n[9]);
+        for (var j = 0; j < array_length(_ex); j++) {
+            var _sl = _ex[j][4];
+            if (_c.anim[_sl].spr == -1) continue;
+            var _fila = [_ex[j][0], _ex[j][1], 0, 0, _sl];
+            if (variable_struct_exists(_c.mv[_sl], "nombre")) _fila[0] = _c.mv[_sl].nombre;
+            array_push(_f, _fila);
+        }
+        var _l3 = _c.mv[FG_DEBIL_2][$ "sig"];
+        if (!is_undefined(_l3)) array_push(_f, ["AUTO COMBO", "L, L, L", 0, 0, _l3]);
+        var _m2 = _c.mv[FG_MEDIO][$ "sig"];
+        if (!is_undefined(_m2) && !is_undefined(_c.mv[_m2][$ "sig"])) array_push(_f, ["AUTO COMBO", "M, M, M", 0, 0, _c.mv[_m2].sig]);
+        if (_c.recarga >= 0) array_push(_f, ["RELOAD", "D + L + M", 0, 0, _c.recarga]);
+        if (_c.tiene_agarre == 1) array_push(_f, _n[9]);
         return _f;
     }
     var _r = [];

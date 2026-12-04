@@ -47,12 +47,23 @@ function fg_anim(_s, _p, _o) {
             var _nk = sprite_get_number(_sp.derribado);
             if (_t < 8) return [_sp.derribado, clamp(_nk - 2 + _t div 4, 0, _nk - 1)];
             return [_sp.acostado, 0];
-        case FG_ST_THROWN:  return [_sp.golpeado, 0];
+        case FG_ST_THROWN:  if (_p.tp >= 10) return [_sp.agarrado, min(_p.tp - 10, sprite_get_number(_sp.agarrado) - 1)];
+            if (_p.tp == 4) return [_sp.golpeado_aire, 0];
+            if (_p.tp == 5) return [_sp.acostado, 0];
+            if (_p.tp == 3) return [_sp.agarrado, min(1, sprite_get_number(_sp.agarrado) - 1)];
+            if (_p.tp == 2) return [_sp.agarrado, 0];
+            if (_p.tp == 1) return [_sp.golpeado, min(1, sprite_get_number(_sp.golpeado) - 1)];
+            return (_p.lg_v == 2) ? [_sp.golpeado_aire, min(1, sprite_get_number(_sp.golpeado_aire) - 1)] : [_sp.golpeado, 0];
         case FG_ST_WIN:     return [_sp.victoria, min(sprite_get_number(_sp.victoria) - 1, _t div 6)];
         case FG_ST_ATK:
             if (_p.mv < 0) return [_sp.idle, 0];
             var _a = _c.anim[_p.mv];
             var _m = _c.mv[_p.mv];
+            if (_m.tipo == FG_TIPO_LENGUA) return [_a.spr, min(_p.pfr, sprite_get_number(_a.spr) - 1)];
+            if (_m.tipo == FG_TIPO_ASALTO || _m.tipo == FG_TIPO_FUEGO || _m.tipo == FG_TIPO_REBOTE || _m.tipo == FG_TIPO_PRESA || _m.tipo == FG_TIPO_RUEDA || _m.tipo == FG_TIPO_TORNADO) {
+                var _pa = _c.poses[_p.pose];
+                return [_pa, min(_p.pfr, sprite_get_number(_pa) - 1)];
+            }
             if (_m.tipo == FG_TIPO_CINE) {
                 var _ps = _c.poses[_p.pose];
                 return [_ps, min(_p.pfr, sprite_get_number(_ps) - 1)];
@@ -61,6 +72,13 @@ function fg_anim(_s, _p, _o) {
             if (_p.mv == FG_MV_THROWHIT && is_undefined(_a[$ "tl"])) {
                 var _na = sprite_get_number(_sp.agarre);
                 return [_sp.agarre, min(_na - 1, (_mt * _na) div max(1, fg_mv_total(_p, FG_MV_THROWHIT)))];
+            }
+            var _ts = _a[$ "tls"];
+            if (!is_undefined(_ts)) {
+                var _ss = _ts[1];
+                var _sf = _ts[2];
+                for (var k2 = 0; k2 + 2 < array_length(_ts); k2 += 3) if (_ts[k2] <= _mt) { _ss = _ts[k2 + 1]; _sf = _ts[k2 + 2]; }
+                return [_ss, min(_sf, sprite_get_number(_ss) - 1)];
             }
             var _tl = _a[$ "tl"];
             if (!is_undefined(_tl)) {
@@ -256,12 +274,29 @@ function fg_draw_fighter(_s, _i) {
     if (_s.stop > 0 && (_p.st == FG_ST_HIT || _p.st == FG_ST_BLOCK || _p.st == FG_ST_AIRHIT)) {
         _x += ((_s.frame mod 2) == 0) ? 3 : -3;
     }
+    var _ldt = _s.frame - _p.ld_f;
+    var _ldn = sprite_get_number(spr_effect_landing_dust);
+    if (_ldt >= 0 && floor(_ldt * 0.25) < _ldn) {
+        var _ldk = FG_SCD / 4;
+        draw_sprite_ext(spr_effect_landing_dust, floor(_ldt * 0.25), fg_sx(_p.ld_x), fg_sy(0), _ldk, _ldk, 0, c_white, 1);
+        draw_sprite_ext(spr_effect_landing_dust, floor(_ldt * 0.25), fg_sx(_p.ld_x), fg_sy(0), -_ldk, _ldk, 0, c_white, 1);
+    }
     var _sh = clamp(1 - (_p.h / FG_SUB) / 400, 0.4, 1);
     draw_sprite_ext(spr_player_shadow, 0, _x, fg_sy(0) - 4, FG_SCD * _sh, FG_SCD * _sh, 0, c_white, 0.6);
     var _yoff = (sprite_get_bbox_bottom(_spr) + 1 - sprite_get_yoffset(_spr)) * FG_SCD;
-    var _pal = (_i == 1 && _s.pl[0].ch == _s.pl[1].ch) ? fg_ch(_p)[$ "paleta"] : undefined;
-    if (!is_undefined(_pal)) fg_pal_set(_pal, 1);
-    draw_sprite_ext(_spr, _img, _x, _feet - _yoff, FG_SCD * _p.face, FG_SCD, 0, c_white, 1);
+    var _pies = fg_ch(_p)[$ "pies"];
+    if (!is_undefined(_pies) && _pies > 0) _yoff = _pies * FG_SCD;
+    var _ang = 0;
+    if (_p.lg_v == 1) {
+        _yoff = 0;
+        _ang = _p.giro;
+    }
+    var _pb = fg_ch(_p)[$ "pal_base"];
+    if (is_undefined(_pb)) _pb = 0;
+    var _pi = _pb + ((_i == 1 && _s.pl[0].ch == _s.pl[1].ch) ? 1 : 0);
+    var _pal = (_pi > 0) ? fg_ch(_p)[$ "paleta"] : undefined;
+    if (!is_undefined(_pal)) fg_pal_set(_pal, _pi);
+    draw_sprite_ext(_spr, _img, _x, _feet - _yoff, FG_SCD * _p.face, FG_SCD, _ang, c_white, 1);
     if (!is_undefined(_pal)) fg_pal_reset();
     if (_p.brillo > 0) {
         var _ga = clamp(_p.brillo / 12, 0, 1) * (0.7 + 0.3 * dsin(_p.brillo * 45));
@@ -270,6 +305,156 @@ function fg_draw_fighter(_s, _i) {
         draw_sprite_ext(_spr, _img, _x, _feet - _yoff, FG_SCD * _p.face, FG_SCD, 0, _gc, _ga);
         draw_sprite_ext(_spr, _img, _x, _feet - _yoff, FG_SCD * _p.face, FG_SCD, 0, _gc, _ga * 0.6);
         gpu_set_blendmode(bm_normal);
+    }
+    fg_hielo_draw(_s, _p, _spr, _img, _x, _feet - _yoff, _ang);
+}
+
+function fg_hielo_rnd(_i, _k) {
+    return frac(abs(sin(_i * 12.9898 + _k * 78.233) * 43758.5453));
+}
+
+function fg_hielo_pieza(_x0, _y0, _vx, _vy, _g, _piso, _t, _rebota) {
+    var _x = _x0;
+    var _y = _y0;
+    var _hx = _vx;
+    var _hy = _vy;
+    var _tt = _t;
+    for (var b = 0; b < 3; b += 1) {
+        var _a = _g * 0.5;
+        var _c = _y - _piso;
+        var _land = (-_hy + sqrt(max(_hy * _hy - 4 * _a * _c, 0))) / (2 * _a);
+        if (_tt < _land) return [_x + _hx * _tt, _y + _hy * _tt + _a * _tt * _tt];
+        _x += _hx * _land;
+        _y = _piso;
+        var _imp = _hy + _g * _land;
+        _tt -= _land;
+        if (!_rebota || _imp < 8) break;
+        _hy = -_imp * 0.3;
+        _hx *= 0.5;
+    }
+    return [_x, _piso];
+}
+
+function fg_hielo_filas(_spr, _img) {
+    if (!variable_global_exists("fg_hielo_cache")) global.fg_hielo_cache = {};
+    var _key = string(_spr) + "_" + string(_img);
+    if (variable_struct_exists(global.fg_hielo_cache, _key)) return global.fg_hielo_cache[$ _key];
+    var _w = sprite_get_width(_spr);
+    var _h = sprite_get_height(_spr);
+    var _surf = surface_create(_w, _h);
+    surface_set_target(_surf);
+    draw_clear_alpha(c_black, 0);
+    draw_sprite(_spr, _img, sprite_get_xoffset(_spr), sprite_get_yoffset(_spr));
+    surface_reset_target();
+    var _buf = buffer_create(_w * _h * 4, buffer_fixed, 1);
+    buffer_get_surface(_buf, _surf, 0);
+    surface_free(_surf);
+    var _L = array_create(_h, -1);
+    var _R = array_create(_h, -1);
+    var _top = -1;
+    var _bot = -1;
+    for (var r = 0; r < _h; r += 1) {
+        for (var q = 0; q < _w; q += 1) {
+            if (buffer_peek(_buf, (r * _w + q) * 4 + 3, buffer_u8) > 0) {
+                if (_L[r] < 0) _L[r] = q;
+                _R[r] = q;
+                if (_top < 0) _top = r;
+                _bot = r;
+            }
+        }
+    }
+    buffer_delete(_buf);
+    var _res = { L : _L, R : _R, top : _top, bot : _bot };
+    global.fg_hielo_cache[$ _key] = _res;
+    return _res;
+}
+
+function fg_hielo_draw(_s, _p, _spr, _img, _x, _y, _ang) {
+    var _sc = FG_SCD;
+    var _k = _sc / 6;
+    var _piso = fg_sy(0) - _sc;
+    if (_p.hz_age > 0 && _p.hielo > 0) {
+        var _a = _p.hz_age;
+        var _cx = fg_sx(_p.x + _p.hz_dx);
+        var _cy = fg_sy(_p.h + _p.hz_dh);
+        var _rad = sprite_get_height(_spr) * _sc * 1.5 * min(1, _a / 10);
+        var _xs = _sc * _p.face;
+        shader_set(sh_ice);
+        shader_set_uniform_f(shader_get_uniform(sh_ice, "u_center"), _cx, _cy);
+        shader_set_uniform_f(shader_get_uniform(sh_ice, "u_radius"), _rad);
+        shader_set_uniform_f(shader_get_uniform(sh_ice, "u_flat"), 1);
+        draw_sprite_ext(_spr, _img, _x + _sc, _y, _xs, _sc, _ang, c_white, 1);
+        draw_sprite_ext(_spr, _img, _x - _sc, _y, _xs, _sc, _ang, c_white, 1);
+        draw_sprite_ext(_spr, _img, _x, _y + _sc, _xs, _sc, _ang, c_white, 1);
+        draw_sprite_ext(_spr, _img, _x, _y - _sc, _xs, _sc, _ang, c_white, 1);
+        shader_set_uniform_f(shader_get_uniform(sh_ice, "u_flat"), 0);
+        draw_sprite_ext(_spr, _img, _x, _y, _xs, _sc, _ang, c_white, 1);
+        shader_reset();
+        var _rw = fg_hielo_filas(_spr, _img);
+        var _xo = sprite_get_xoffset(_spr);
+        var _yo = sprite_get_yoffset(_spr);
+        if (_a >= 10 && _rw.top >= 0) {
+            draw_set_colour(c_white);
+            for (var i = 0; i < 3; i += 1) {
+                var _ph = (_a + i * 5) mod 12;
+                if (_ph >= 6) continue;
+                var _kk = (_a div 12) * 3 + i * 7;
+                var _row = _rw.top + floor(fg_hielo_rnd(_kk, 3) * (_rw.bot - _rw.top + 1));
+                if (_rw.L[_row] < 0) continue;
+                var _col = round(lerp(_rw.L[_row], _rw.R[_row], fg_hielo_rnd(_kk, 4))) - _xo;
+                var _wx = _x + ((_p.face > 0) ? _col : (-_col - 1)) * _sc;
+                var _wy = _y + (_row - _yo) * _sc;
+                var _len = (_ph == 2 || _ph == 3) ? _sc * 2 : _sc;
+                draw_rectangle(_wx - _len, _wy, _wx + _sc + _len - 1, _wy + _sc - 1, false);
+                draw_rectangle(_wx, _wy - _len, _wx + _sc - 1, _wy + _sc + _len - 1, false);
+            }
+        }
+        if (_rw.top >= 0) {
+            draw_set_colour(make_colour_rgb(150, 255, 200));
+            for (var e = max(0, _a - 39); e <= _a; e += 1) {
+                if ((e mod 3) != 0) continue;
+                var _tau = _a - e;
+                var _row2 = _rw.top + floor(fg_hielo_rnd(e, 5) * (_rw.bot - _rw.top + 1));
+                if (_rw.L[_row2] < 0) continue;
+                var _col2 = round(lerp(_rw.L[_row2], _rw.R[_row2], fg_hielo_rnd(e, 8))) - _xo;
+                var _mx = _x + ((_p.face > 0) ? _col2 : (-_col2 - 1)) * _sc + (fg_hielo_rnd(e, 6) - 0.5) * 0.6 * _tau * _k;
+                var _my = _y + (_row2 - _yo) * _sc - 0.6 * _tau * _k;
+                draw_set_alpha(0.8 * (1 - _tau / 40));
+                draw_rectangle(_mx, _my, _mx + _sc - 1, _my + _sc - 1, false);
+            }
+            draw_set_alpha(1);
+        }
+        draw_set_colour(make_colour_rgb(200, 255, 225));
+        if (_a < 70) {
+            for (var j = 0; j < 18; j += 1) {
+                var _an = fg_hielo_rnd(j, 7) * 2 * pi;
+                var _sp = (2 + fg_hielo_rnd(j, 9) * 5) * _k;
+                var _pc = fg_hielo_pieza(_cx, _cy, cos(_an) * _sp, sin(_an) * _sp, 0.5 * _k, _piso, _a, false);
+                draw_rectangle(_pc[0], _pc[1], _pc[0] + _sc - 1, _pc[1] + _sc - 1, false);
+            }
+        }
+        draw_set_colour(c_white);
+    }
+    if (_p.hz_b >= 0) {
+        var _hs = fg_ch(_p).spr.golpeado;
+        var _rw2 = fg_hielo_filas(_hs, 0);
+        if (_rw2.top < 0) return;
+        var _xo2 = sprite_get_xoffset(_hs);
+        var _yo2 = sprite_get_yoffset(_hs);
+        var _tb = _p.hz_b;
+        var _bx = fg_sx(_p.hz_bx);
+        var _by = _y + (fg_sy(_p.hz_bh) - fg_sy(_p.h));
+        for (var n = 0; n < 26; n += 1) {
+            var _row3 = _rw2.top + floor(fg_hielo_rnd(n, 10) * (_rw2.bot - _rw2.top + 1));
+            if (_rw2.L[_row3] < 0) continue;
+            var _col3 = round(lerp(_rw2.L[_row3], _rw2.R[_row3], fg_hielo_rnd(n, 9))) - _xo2;
+            var _sx = _bx + ((_p.hz_bf > 0) ? _col3 : (-_col3 - 1)) * _sc;
+            var _sy = _by + (_row3 - _yo2) * _sc;
+            var _p2 = fg_hielo_pieza(_sx, _sy, (fg_hielo_rnd(n, 11) - 0.5) * 7 * _k, (-3 - fg_hielo_rnd(n, 12) * 5) * _k, 0.5 * _k, _piso - _sc, _tb, true);
+            draw_set_colour((((_tb + n) mod 6) < 3) ? make_colour_rgb(200, 255, 225) : make_colour_rgb(60, 200, 140));
+            draw_rectangle(_p2[0], _p2[1], _p2[0] + _sc * 2 - 1, _p2[1] + _sc * 2 - 1, false);
+        }
+        draw_set_colour(c_white);
     }
 }
 
@@ -383,6 +568,10 @@ function fg_draw_world(_s) {
     var _back = (_s.pl[0].st == FG_ST_ATK) ? 1 : 0;
     fg_draw_fighter(_s, _back);
     fg_draw_fighter(_s, 1 - _back);
+    fg_draw_lengua(_s, 0);
+    fg_draw_lengua(_s, 1);
+    fg_draw_fuego(_s, 0);
+    fg_draw_fuego(_s, 1);
     for (var i = 0; i < 2; i += 1) {
         var _p = _s.pl[i];
         if (_p.pj_on == 1) {
@@ -391,6 +580,7 @@ function fg_draw_world(_s) {
                 FG_SCD * sign(_p.pj_vx), FG_SCD, 0, c_white, 1);
         }
     }
+    fg_draw_balas(_s);
     fg_draw_intro_polvo(_s, 0);
     fg_draw_intro_polvo(_s, 1);
     fg_draw_aterrizaje(_s);
@@ -403,6 +593,73 @@ function fg_draw_world(_s) {
     global.fg_cam_y -= _tcy;
     fg_draw_super_fx(_s);
     fg_draw_contras(_s);
+}
+
+function fg_draw_balas(_s) {
+    for (var i = 0; i < 2; i += 1) {
+        var _p = _s.pl[i];
+        for (var j = 0; j < FG_BALAS; j += 1) {
+            var _o = j * FG_BCAMPOS;
+            var _on = _p.bl[_o + FG_B_ON];
+            if (_on == 0) continue;
+            var _b = fg_mvd(_p, _p.bl[_o + FG_B_MV]).bala;
+            var _x = fg_sx(_p.bl[_o + FG_B_X]);
+            var _y = fg_sy(_p.bl[_o + FG_B_H]);
+            var _d = _p.bl[_o + FG_B_D];
+            var _t = _p.bl[_o + FG_B_T];
+            var _sc = FG_SCD * _b.escala;
+            if (_on == 2) {
+                if (_b.fizzle < 0) continue;
+                var _nf = sprite_get_number(_b.fizzle);
+                draw_sprite_ext(_b.fizzle, min(_nf - 1, (_t * _nf) div FG_FIZZ_T), _x, _y, _sc * _d, _sc, 0, c_white, 1);
+                continue;
+            }
+            if (_b[$ "trampa"] == 1 && _p.bl[_o + FG_B_H] <= 0 && _p.bl[_o + FG_B_VX] == 0) {
+                draw_sprite_ext(_b.spr, 0, _x, _y, _sc * _d, _sc, 0, (((_t div 8) mod 2) == 0) ? c_red : c_white, 1);
+                continue;
+            }
+            var _ani = _b[$ "anim"];
+            if (is_undefined(_ani)) _ani = 3;
+            var _fr = (_t div _ani) mod sprite_get_number(_b.spr);
+            if (!is_undefined(_b[$ "minas_x"])) {
+                var _al = (_t < _b.arma) ? 0.4 : 1;
+                if (_b.vida - _t < 60 && ((_t div 4) mod 2) == 0) _al = 0.35;
+                var _bob = sin((_b.vida - _t) / 12) * 6 * FG_SCD / 6;
+                draw_sprite_ext(_b.spr, _fr, _x, _y + _bob, _sc * _d, _sc, 0, c_white, _al);
+                continue;
+            }
+            if (_b[$ "estela"] == 1) {
+                draw_set_colour(make_colour_rgb(80, 255, 180));
+                for (var kq = 1; kq <= 3; kq += 1) {
+                    var _tx = _x - _d * kq * 14 * FG_SCD / 6;
+                    var _ty = _y + (kq mod 2) * 3 * FG_SCD / 6;
+                    draw_set_alpha(0.8 - kq * 0.2);
+                    draw_rectangle(_tx, _ty, _tx + _sc * 0.5, _ty + _sc * 0.5, false);
+                }
+                draw_set_alpha(1);
+                draw_set_colour(c_white);
+                draw_sprite_ext(_b.spr, _fr, _x, _y, _sc * _d, _sc, 0, c_white, 1);
+                continue;
+            }
+            var _dx, _dh;
+            if (_b.viaje > 0) {
+                var _vj = _b.viaje;
+                var _tv = min(_t, _vj);
+                var _arc = ((_p.bl[_o + FG_B_K] mod 2) == 0) ? _b.arco : _b.arco2;
+                _dx = (_p.bl[_o + FG_B_TX] - _p.bl[_o + FG_B_VX]) / _vj;
+                _dh = (_p.bl[_o + FG_B_TH] - _p.bl[_o + FG_B_VH]) / _vj + (_arc * FG_SUB * 4 * (_vj - 2 * _tv)) / (_vj * _vj);
+            } else {
+                _dx = _p.bl[_o + FG_B_VX];
+                _dh = _p.bl[_o + FG_B_VH];
+            }
+            var _xs = (_dx == 0) ? _d : sign(_dx);
+            var _ang = darctan2(_dh, abs(_dx) + 0.001) * _xs;
+            if (_b.color != c_white) {
+                draw_sprite_ext(_b.spr, _fr, _x - lengthdir_x(10 * FG_ZOOM, (_xs == 1) ? _ang : 180 + _ang), _y - lengthdir_y(10 * FG_ZOOM, (_xs == 1) ? _ang : 180 + _ang), _sc * 1.5 * _xs, _sc, _ang, _b.color, 0.55);
+            }
+            draw_sprite_ext(_b.spr, _fr, _x, _y, _sc * _xs, _sc, _ang, c_white, 1);
+        }
+    }
 }
 
 function fg_draw_sangre(_s) {
@@ -741,6 +998,14 @@ function fg_draw_cajas(_s) {
             draw_set_colour(c_red);
             draw_rectangle(fg_sx(_p.pj_x) - _r, fg_sy(_p.pj_h) - _r, fg_sx(_p.pj_x) + _r, fg_sy(_p.pj_h) + _r, false);
         }
+        for (var j = 0; j < FG_BALAS; j += 1) {
+            var _bo = j * FG_BCAMPOS;
+            if (_p.bl[_bo + FG_B_ON] != 1) continue;
+            var _br = fg_mvd(_p, _p.bl[_bo + FG_B_MV]).bala.radio * FG_ZOOM;
+            var _bxs = fg_sx(_p.bl[_bo + FG_B_X]), _bys = fg_sy(_p.bl[_bo + FG_B_H]);
+            draw_set_colour(c_red);
+            draw_rectangle(_bxs - _br, _bys - _br, _bxs + _br, _bys + _br, false);
+        }
         draw_set_colour(c_lime);
         draw_rectangle(_x - FG_PUSHW * FG_ZOOM, fg_sy(_p.h) - 6, _x + FG_PUSHW * FG_ZOOM, fg_sy(_p.h), false);
         draw_set_alpha(1);
@@ -914,4 +1179,224 @@ function fg_draw_escenario(_id, _front, _camx, _ox, _oy, _zs, _r, _tint) {
 
 function fg_draw_escenario_mundo(_id, _front) {
     fg_draw_escenario(_id, _front, global.fg_cam_x, 0, FG_PISO + global.fg_cam_y, FG_ZOOM, [0, 0, 1280, 720], c_white);
+}
+
+function fg_draw_lengua(_s, _i) {
+    var _p = _s.pl[_i];
+    var _o = _s.pl[1 - _i];
+    if (_p.st != FG_ST_ATK || _p.mv < 0) return;
+    var _m = fg_mvd(_p, _p.mv);
+    if (_m.tipo != FG_TIPO_LENGUA) return;
+    var _sale = (_p.cf == 1 || (_p.cf == 5 && _p.ct < 8));
+    if (!_sale && !((_p.cf == 2 || _p.cf == 3) && _o.lg_v == 1)) return;
+    static _boca = [[20.5, 14.5], [13.5, 12.5], [42, 28], [42, 28], [42, 28], [42, 28], [42, 28], [42, 28], [42, 28], [42, 28], [42, 28], [13.5, 14.5], [24.5, 12.5], [21.5, 12.5], [21.5, 12.5], [21.5, 18.5]];
+    var _spr = fg_ch(_p).anim[_p.mv].spr;
+    var _px = FG_SCD;
+    var _yo = (sprite_get_bbox_bottom(_spr) + 1 - sprite_get_yoffset(_spr)) * _px;
+    var _bc = _boca[clamp(_p.pfr, 0, 15)];
+    var _sx = fg_sx(_p.x) + (_bc[0] - 22) * _px * _p.face;
+    var _sy = fg_sy(_p.h) - _yo + (_bc[1] - 31 + 6) * _px;
+    var _ex = fg_sx(_o.x);
+    var _ey = fg_sy(_o.h);
+    if (_sale) {
+        _sy -= 6 * _px;
+        var _lz = _p.lg_h;
+        if (_p.cf == 5) _lz = (_lz * (8 - _p.ct)) div 8;
+        _ex = fg_sx(_p.x + _p.face * _lz * FG_SUB);
+        _ey = _sy;
+        if (_lz <= 4) return;
+    }
+    var _len = point_distance(_sx, _sy, _ex, _ey);
+    var _dir = point_direction(_sx, _sy, _ex, _ey);
+    var _n = max(2, ceil(_len / _px));
+    var _qx = lengthdir_x(1, _dir + 90);
+    var _qy = lengthdir_y(1, _dir + 90);
+    var _amp = 1.1 * _px;
+    if (_p.cf == 2) _amp = (1.5 + 7 * (1 - _p.ct / FG_LG_JALA)) * _px;
+    if (_sale) _amp = 0.8 * _px;
+    var _wt = (_s.frame div 3) * 1.8;
+    var _c_out = make_colour_rgb(96, 16, 40);
+    var _c_sh = make_colour_rgb(176, 40, 70);
+    var _c_main = make_colour_rgb(226, 80, 100);
+    var _c_lt = make_colour_rgb(255, 150, 160);
+    for (var _pass = 0; _pass < 2; _pass += 1) {
+        for (var k = 0; k <= _n; k += 1) {
+            var _f = k / _n;
+            var _w = sin(_f * pi * 3 - _wt) * _amp * sin(_f * pi);
+            var _cx = floor((lerp(_sx, _ex, _f) + _qx * _w) / _px) * _px;
+            var _cy = floor((lerp(_sy, _ey, _f) + _qy * _w) / _px) * _px;
+            if (_pass == 0) {
+                draw_set_colour(_c_out);
+                draw_rectangle(_cx - _px, _cy - _px, _cx + 2 * _px - 1, _cy + 2 * _px - 1, false);
+            } else {
+                draw_set_colour(((k mod 4) < 2) ? _c_main : _c_sh);
+                if ((k mod 4) == 0) draw_set_colour(_c_lt);
+                draw_rectangle(_cx, _cy, _cx + _px - 1, _cy + _px - 1, false);
+            }
+        }
+    }
+    var _tx = floor(_ex / _px) * _px;
+    var _ty = floor(_ey / _px) * _px;
+    draw_set_colour(_c_out);
+    draw_rectangle(_tx - 2 * _px, _ty - 2 * _px, _tx + 3 * _px - 1, _ty + 3 * _px - 1, false);
+    draw_set_colour(_c_main);
+    draw_rectangle(_tx - _px, _ty - _px, _tx + 2 * _px - 1, _ty + 2 * _px - 1, false);
+    draw_set_colour(_c_lt);
+    draw_rectangle(_tx - _px, _ty - _px, _tx - 1, _ty - 1, false);
+    draw_set_colour(c_white);
+}
+
+function fg_llama_col(_x, _gy, _h, _p) {
+    if (_h <= 0) return;
+    draw_set_colour(make_colour_rgb(176, 32, 16));
+    draw_rectangle(_x, _gy - _h, _x + 3 * _p - 1, _gy, false);
+    draw_set_colour(make_colour_rgb(244, 112, 24));
+    draw_rectangle(_x + _p, _gy - floor((_h * 0.7) / _p) * _p, _x + 2 * _p - 1, _gy, false);
+    draw_set_colour(make_colour_rgb(255, 200, 64));
+    draw_rectangle(_x + _p, _gy - floor((_h * 0.4) / _p) * _p, _x + 2 * _p - 1, _gy, false);
+    draw_set_colour(make_colour_rgb(255, 246, 190));
+    draw_rectangle(_x + _p, _gy - floor((_h * 0.18) / _p) * _p, _x + 2 * _p - 1, _gy, false);
+}
+
+function fg_draw_fuego(_s, _i) {
+    var _p = _s.pl[_i];
+    var _o = _s.pl[1 - _i];
+    var _px = FG_SCD;
+    var _f = _px / 6;
+    var _gy = floor(fg_sy(0) / _px) * _px;
+    if (_p.fw_m == 1) {
+        var _d = _p.fw_d;
+        var _xf = fg_sx(_p.fw_x) + _d * 80 * _f;
+        for (var k = 0; k < 10; k += 1) {
+            var _cx = floor((_xf - _d * k * _px * 2) / _px) * _px;
+            var _fl = 0.75 + 0.25 * sin(_p.fw_t * 0.9 + k * 2.1);
+            var _h = floor((130 * _f * (1 - 0.7 * k / 10) * _fl) / _px) * _px;
+            fg_llama_col(_cx, _gy, _h, _px);
+        }
+        draw_set_colour(make_colour_rgb(255, 200, 64));
+        for (var j = 0; j < 5; j += 1) {
+            var _ex = floor((_xf - _d * (j * 50 + 20) * _f) / _px) * _px;
+            var _ey = floor((_gy - 65 * _f - ((_p.fw_t * 4 + j * 41) mod 120) * _f) / _px) * _px;
+            draw_rectangle(_ex, _ey, _ex + _px - 1, _ey + _px - 1, false);
+        }
+    } else if (_p.fw_m == 2) {
+        var _vx = fg_sx(_p.fw_x);
+        for (var m = -5; m <= 5; m += 1) {
+            var _cx2 = floor((_vx + m * _px * 3 - _px * 1.5) / _px) * _px;
+            var _fl2 = 0.7 + 0.3 * sin(_p.fw_t * 0.8 + m * 1.9);
+            var _am = abs(m);
+            var _k2 = (_am <= 1) ? 0.3 : (1 - (_am - 1) / 5.5);
+            var _h2 = floor((300 * _f * _k2 * _fl2) / _px) * _px;
+            fg_llama_col(_cx2, _gy, _h2, _px);
+        }
+        draw_set_colour(make_colour_rgb(255, 200, 64));
+        for (var q = 0; q < 8; q += 1) {
+            var _ex2 = floor((_vx + (((q * 37) mod 120) - 60) * _f) / _px) * _px;
+            var _ey2 = floor((_gy - ((_p.fw_t * 5 + q * 53) mod 300) * _f) / _px) * _px;
+            draw_rectangle(_ex2, _ey2, _ex2 + _px - 1, _ey2 + _px - 1, false);
+        }
+    }
+    if (_p.fw_m == 3) {
+        var _tq = _p.fw_t;
+        var _fx = fg_sx(_p.fw_x);
+        var _gq = _gy - _px;
+        var _al = clamp((70 - _tq) / 20, 0, 1);
+        draw_set_alpha(_al);
+        var _sr = [[1, 0], [1, 0], [1, 1], [1, 0], [2, 0], [1, -1], [1, 0], [2, 1], [1, 0], [2, 0]];
+        var _sl = [[1, 0], [2, 0], [1, -1], [1, 0], [1, 1], [2, 0], [1, 0], [1, -1], [2, 0], [1, 0]];
+        var _nq = min(10, floor(_tq * 0.9));
+        draw_set_colour(make_colour_rgb(40, 30, 25));
+        for (var dd = 0; dd < 2; dd += 1) {
+            var _dq = (dd == 0) ? 1 : -1;
+            var _sg = (dd == 0) ? _sr : _sl;
+            var _cxq = _fx;
+            var _cyq = _gq;
+            for (var ii = 0; ii < _nq; ii += 1) {
+                var _wq = _sg[ii][0] * _px * 2 * _dq;
+                draw_rectangle(min(_cxq, _cxq + _wq), _cyq, max(_cxq, _cxq + _wq), _cyq + _px - 1, false);
+                _cxq += _wq;
+                _cyq += _sg[ii][1] * _px;
+            }
+        }
+        for (var kq = 0; kq < 14; kq += 1) {
+            var _vxq = (((kq * 7) mod 13) - 6) * 1.6 * _f;
+            var _vyq = -(14 + ((kq * 5) mod 12)) * _f;
+            var _szq = _px * (2 + (kq mod 3)) / 2;
+            var _pxq = _fx + ((kq mod 5) - 2) * 20 * _f + _vxq * _tq;
+            var _pyq = min(_gq + _vyq * _tq + 0.4 * _f * _tq * _tq, _gq - _szq + _px);
+            draw_set_colour(((kq mod 2) == 0) ? make_colour_rgb(110, 90, 70) : make_colour_rgb(150, 130, 100));
+            draw_rectangle(floor(_pxq / _px) * _px, floor(_pyq / _px) * _px, floor(_pxq / _px) * _px + _szq, floor(_pyq / _px) * _px + _szq, false);
+        }
+        if (_tq < 10) {
+            draw_set_alpha(1 - _tq / 10);
+            draw_set_colour(make_colour_rgb(255, 230, 170));
+            var _lnq = (80 + _tq * 34) * _f;
+            for (var rq = 0; rq < 12; rq += 1) {
+                var _aq = rq * 30 + 15;
+                var _wa = ((rq mod 2) == 0) ? 7 : 11;
+                var _syq = _gq - 40 * _f;
+                draw_triangle(_fx, _syq, _fx + lengthdir_x(_lnq, _aq - _wa), _syq + lengthdir_y(_lnq, _aq - _wa), _fx + lengthdir_x(_lnq, _aq + _wa), _syq + lengthdir_y(_lnq, _aq + _wa), false);
+            }
+        }
+        if (_tq < 7) {
+            draw_set_alpha(0.9 * (1 - _tq / 7));
+            draw_set_colour(c_white);
+            draw_rectangle(-100, -100, 3000, 2000, false);
+        }
+        draw_set_alpha(1);
+    }
+    if (_p.st == FG_ST_ATK && _p.mv >= 0) {
+        var _m = fg_mvd(_p, _p.mv);
+        if (_m.tipo == FG_TIPO_TORNADO && ((_m.tornado == 2 && _p.cf == 0) || (_m.tornado == 2 && _p.cf == 6))) {
+            var _gw = clamp(_p.ct / 26, 0, 1);
+            var _ax = fg_sx(_p.x);
+            var _ay = fg_sy(_p.h);
+            gpu_set_blendmode(bm_add);
+            for (var ka = 0; ka < 18; ka += 1) {
+                var _apx = floor((_ax + (((ka * 37) mod 170) - 85) * (0.5 + _gw) * _f) / _px) * _px;
+                var _apy = floor((_ay + 30 * _f - (((_p.ct * 4) + (ka * 29)) mod 260) * _f) / _px) * _px;
+                var _asz = _px * (1 + (ka mod 2));
+                draw_set_colour(((ka mod 3) == 0) ? c_white : make_colour_rgb(255, 200, 60));
+                draw_rectangle(_apx, _apy, _apx + _asz - 1, _apy + _asz - 1, false);
+            }
+            gpu_set_blendmode(bm_normal);
+        }
+        if (_m.tipo == FG_TIPO_TORNADO && _m.tornado == 1 && _p.cf == 2) {
+            var _tcx = fg_sx(_p.x);
+            var _tcy = fg_sy(_p.h) - 60 * _f;
+            for (var st2 = 0; st2 < 8; st2 += 1) {
+                var _ta = _p.ct * 41 + st2 * 45;
+                var _td = (50 + ((_p.ct * 7 + st2 * 19) mod 70)) * _f;
+                var _tsx = floor((_tcx + lengthdir_x(_td, _ta)) / _px) * _px;
+                var _tsy = floor((_tcy + lengthdir_y(_td * 0.6, _ta)) / _px) * _px;
+                draw_set_colour(((st2 mod 2) == 0) ? make_colour_rgb(200, 240, 255) : c_white);
+                draw_rectangle(_tsx, _tsy, _tsx + _px - 1, _tsy + _px - 1, false);
+            }
+        }
+        if (_m.tipo == FG_TIPO_RUEDA && _m.rueda == 1 && _p.cf == 2) {
+            var _ccx = fg_sx(_o.x) - _p.sq_d * 30 * _f;
+            var _ccy = fg_sy(_o.h) - 90 * _f;
+            for (var sq = 0; sq < 8; sq += 1) {
+                var _as = _p.ct * 37 + sq * 45;
+                var _ds = (60 + ((_p.ct * 9 + sq * 23) mod 90)) * _f;
+                var _ssx = floor((_ccx + lengthdir_x(_ds, _as)) / _px) * _px;
+                var _ssy = floor((_ccy + lengthdir_y(_ds, _as)) / _px) * _px;
+                draw_set_colour(((sq mod 2) == 0) ? make_colour_rgb(255, 230, 120) : c_white);
+                draw_rectangle(_ssx, _ssy, _ssx + _px - 1, _ssy + _px - 1, false);
+            }
+        }
+        if (_m.tipo == FG_TIPO_FUEGO && _m.fuego == 2 && _p.cf >= 4 && _p.cf <= 6 && _o.h > 0) {
+            var _ox = fg_sx(_o.x);
+            var _oy = fg_sy(_o.h);
+            for (var r = -3; r <= 3; r += 1) {
+                var _cx3 = floor((_ox + r * _px * 3 - _px * 1.5) / _px) * _px;
+                var _fl3 = 0.7 + 0.3 * sin(_s.frame * 0.9 + r * 2.3);
+                var _by = floor((_oy - 128 * _f + abs(r) * 10 * _f) / _px) * _px;
+                var _k3 = (r == 0) ? 0.35 : (1 - abs(r) / 4.5);
+                var _h3 = floor((140 * _f * _k3 * _fl3) / _px) * _px;
+                fg_llama_col(_cx3, _by, _h3, _px);
+            }
+        }
+    }
+    draw_set_colour(c_white);
 }

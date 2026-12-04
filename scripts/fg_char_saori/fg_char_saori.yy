@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_saori",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_saori",
+  "parent":{
+    "name":"Saori",
+    "path":"folders/PERSONAJES/Saori.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

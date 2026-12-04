@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_whoosh_heavy",
   "parent":{
-    "name":"Golpes",
-    "path":"folders/SONIDOS/Golpes.yy",
+    "name":"SFX",
+    "path":"folders/sound/SFX.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

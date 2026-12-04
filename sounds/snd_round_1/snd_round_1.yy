@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_round_1",
   "parent":{
-    "name":"Voces",
-    "path":"folders/SONIDOS/Voces.yy",
+    "name":"rounds",
+    "path":"folders/sound/rounds.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

@@ -1,0 +1,12 @@
+{
+  "$GMShader":"",
+  "%Name":"sh_ice",
+  "name":"sh_ice",
+  "parent":{
+    "name":"Dibujo",
+    "path":"folders/JUEGO/Dibujo.yy",
+  },
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

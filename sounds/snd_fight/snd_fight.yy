@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_fight",
   "parent":{
-    "name":"Voces",
-    "path":"folders/SONIDOS/Voces.yy",
+    "name":"rounds",
+    "path":"folders/sound/rounds.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

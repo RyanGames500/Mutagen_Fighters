@@ -14,8 +14,8 @@
   "exportDir":"",
   "name":"snd_hit_light_3",
   "parent":{
-    "name":"Golpes",
-    "path":"folders/SONIDOS/Golpes.yy",
+    "name":"SFX",
+    "path":"folders/sound/SFX.yy",
   },
   "preload":false,
   "resourceType":"GMSound",

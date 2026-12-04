@@ -1,4 +1,4 @@
-#macro FG_SIM_VERSION 14
+#macro FG_SIM_VERSION 41
 
 #macro FG_DEBIL     0
 #macro FG_MEDIO     1
@@ -18,6 +18,7 @@
 #macro FG_ATRAS_MEDIO     13
 #macro FG_ADELANTE_DEBIL  14
 #macro FG_DEBIL_2         15
+#macro FG_ADELANTE_FUERTE 16
 
 #macro FG_NIVEL_MEDIO 0
 #macro FG_NIVEL_BAJO  1
@@ -27,7 +28,14 @@ function fg_chars() {
     if (!variable_global_exists("fg_lista_chars")) {
         global.fg_lista_chars = [
             fg_char_joe(),
-			fg_char_blitsen()
+            fg_char_lex(),
+			fg_char_blitsen(),
+			fg_char_saori(),
+			fg_char_scar(),
+			fg_char_brad(),
+			fg_char_mayel(),
+			fg_char_danny(),
+			fg_char_shingo()
         ];
         for (var i = 0; i < array_length(global.fg_lista_chars); i += 1) fg_completar(global.fg_lista_chars[i]);
     }
@@ -42,7 +50,7 @@ function fg_mv_nuevo(_st, _ac, _rc, _x1, _x2, _y1, _y2, _dmg, _hs, _bs, _push, _
     return { st : _st, ac : _ac, rc : _rc, x1 : _x1, x2 : _x2, y1 : _y1, y2 : _y2, dmg : _dmg, hs : _hs, bs : _bs,
              push : _push, stop : _stop, lvl : _lvl, launch : _launch, crouch : _crouch,
              tipo : FG_TIPO_NORMAL, cmd : -1, aire : 0, boton : FG_IN_ATK, inv : 0, vel : 0, caida_vx : 0, caida_vh : 0,
-             costo : 0, ex : 0, freno : 0, freno_rc : 0, rc_hit : -1, g2_t : -1, nivel_fx : 0, avance : 0, avance_t : 0, lev_aire : 0 };
+             costo : 0, ex : 0, freno : 0, freno_rc : 0, rc_hit : -1, g2_t : -1, nivel_fx : 0, avance : 0, avance_t : 0, lev_aire : 0, sube : 0, sube_t : 0, da_mun : 0 };
 }
 
 function fg_personaje(_nombre, _vida) {
@@ -52,7 +60,7 @@ function fg_personaje(_nombre, _vida) {
         tiene_carrera : 1, run_arr : 4, run_vel : 900, run_max : 30, run_freno : 8, run_salto_vx : 780,
         ancho : 24, alto : 175, alto_agachado : 115, alto_golpe_bajo : 120,
         pj_vel : 900, pj_alto : 125, pj_radio : 22, pj_salida : 70,
-        dash_dist : 150, dash_mov : 13, dash_tot : 19, bd_dist : 120, bd_mov : 15, bd_tot : 23, bd_inv : 8, tiene_backdash : 1,
+        dash_dist : 150, dash_mov : 13, dash_tot : 19, bd_dist : 120, bd_mov : 15, bd_tot : 23, bd_inv : 8, tiene_backdash : 1, tiene_agarre : 1, mun_max : 0, mun_recarga : 120, recarga : -1, cadena_aire : 0, agarre_dx : 3, agarre_h : -FG_AGARRE_BAJA, agarre_golpes : [], agarre_bb : 0, pies : 0, tiene_dash : 1, salto_pre : 3, caida_lag : 4, caida_peso : 0, pausa_debil : 0, pausa_fuerte : 0, bot_zoner : 0,
         spr : {}, mv : [], anim : [], esp : []
     };
     _c.mv = [
@@ -71,9 +79,10 @@ function fg_personaje(_nombre, _vida) {
         fg_mv_nuevo(10, 3,  17, 20, 88,  60,  130, 10, 20, 13, 1300, 11, 0, 0,   0),
         fg_mv_nuevo(8,  4,  16, 10, 100, 120, 215, 9,  16, 12, 600, 10, 0, 0,    0),
         fg_mv_nuevo(7,  3,  14, 20, 96,  110, 152, 6,  14, 10, 650, 8,  0, 0,    0),
-        fg_mv_nuevo(4,  3,  11, 18, 100, 110, 152, 5,  16, 11, 700, 8,  0, 0,    0)
+        fg_mv_nuevo(4,  3,  11, 18, 100, 110, 152, 5,  16, 11, 700, 8,  0, 0,    0),
+        fg_mv_nuevo(10, 4,  20, 10, 104, 60,  172, 16, 0,  16, 900, 13, 0, 1800, 0)
     ];
-    for (var i = 0; i < 16; i += 1) array_push(_c.anim, { spr : -1, a : [0], b : [0], c : [0] });
+    for (var i = 0; i < 17; i += 1) array_push(_c.anim, { spr : -1, a : [0], b : [0], c : [0] });
     return _c;
 }
 
@@ -293,6 +302,284 @@ function fg_sin_backdash(_c) {
     _c.tiene_backdash = 0;
 }
 
+function fg_municion(_c, _max, _recarga) {
+    _c.mun_max = _max;
+    _c.mun_recarga = _recarga;
+}
+
+function fg_cadena(_c, _desde, _boton, _spr, _arranque, _activo, _recupera, _dano) {
+    var _m = fg_mv_nuevo(_arranque, _activo, _recupera, 18, 82, 110, 152, _dano, 16, 11, 600, 8, 0, 0, 0);
+    _m.cancela = 1;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_spr, _arranque, _activo, _recupera));
+    _c.mv[_desde].sig = _slot;
+    _c.mv[_desde].sig_boton = _boton;
+    return _slot;
+}
+
+function fg_golpe_municion(_c, _cual, _costo) {
+    _c.mv[_cual].mun = _costo;
+}
+
+function fg_golpe_sube(_c, _cual, _impulso, _cuando) {
+    _c.mv[_cual].sube = _impulso;
+    _c.mv[_cual].sube_t = _cuando;
+}
+
+function fg_golpe_aterriza(_c, _cual, _lag) {
+    _c.mv[_cual].sube_lag = _lag;
+}
+
+function fg_golpe_cancelable(_c, _cual) {
+    _c.mv[_cual].cancela = 1;
+}
+
+function fg_recarga(_c, _spr, _arranque, _recupera, _balas, _tabla) {
+    var _m = fg_mv_nuevo(_arranque, 0, _recupera, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    _m.da_mun = _balas;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_spr, _arranque, 1, _recupera));
+    _c.anim[_slot].tl = _tabla;
+    _c.recarga = _slot;
+    return _slot;
+}
+
+function fg_bala_trampa(_c, _cual) {
+    _c.mv[_cual].bala.trampa = 1;
+}
+
+function fg_golpe_multi(_c, _cual, _puerta, _fallo, _fin) {
+    var _m = _c.mv[_cual];
+    _m.multi = [];
+    _m.m_puerta = _puerta;
+    _m.m_fallo = _fallo;
+    _m.m_fin = _fin;
+}
+
+function fg_multi_golpe(_c, _cual, _cuando, _x1, _x2, _y1, _y2, _dano, _nivel, _levanta, _aturde, _empuje, _pausa) {
+    var _g = fg_mv_nuevo(_cuando, 4, 0, _x1, _x2, _y1, _y2, _dano, _aturde, 14, _empuje, _pausa, _nivel, _levanta, 0);
+    _g.nivel_fx = _c.mv[_cual].nivel_fx;
+    _g.flota = 480;
+    array_push(_c.mv[_cual].multi, _g);
+}
+
+function fg_super_lengua(_c, _boton, _spr, _costo, _alcance, _y1, _y2, _dano, _golpe, _final) {
+    var _m = fg_mv_nuevo(16, 0, 300, 10, _alcance[3], _y1, _y2, _dano, 0, 14, 0, 10, 0, 0, 0);
+    _m.tipo = FG_TIPO_LENGUA;
+    _m.cmd = FG_CMD_SUPER;
+    _m.boton = _boton;
+    _m.costo = _costo;
+    _m.nivel_fx = 3;
+    _m.inv = 16;
+    _m.lg_alcance = _alcance;
+    _m.lg_golpe = _golpe;
+    _m.lg_final = _final;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_spr, 16, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_super_asalto(_c, _boton, _variante, _costo, _nivel, _dano, _golpe, _final) {
+    var _m = fg_mv_nuevo(8, 0, 300, 0, 0, 0, 0, _dano, 0, 14, 0, 10, 0, 0, 0);
+    _m.tipo = FG_TIPO_ASALTO;
+    _m.cmd = FG_CMD_SUPER;
+    _m.boton = _boton;
+    _m.costo = _costo;
+    _m.nivel_fx = _nivel;
+    _m.inv = 10;
+    _m.asalto = _variante;
+    _m.as_golpe = _golpe;
+    _m.as_final = _final;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_c.poses[0], 8, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_super_fuego(_c, _boton, _variante, _costo, _nivel, _dano, _golpe, _final, _solo) {
+    var _m = fg_mv_nuevo(8, 0, 300, 0, 0, 0, 0, _dano, 0, 14, 0, 10, 0, 0, 0);
+    _m.tipo = FG_TIPO_FUEGO;
+    _m.cmd = FG_CMD_SUPER;
+    _m.boton = _boton;
+    _m.costo = _costo;
+    _m.nivel_fx = _nivel;
+    _m.inv = 2;
+    _m.fuego = _variante;
+    _m.fg_golpe = _golpe;
+    _m.fg_final = _final;
+    _m.fg_solo = _solo;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_c.poses[0], 8, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_rodar_rebote(_c, _comando, _boton, _dano, _final) {
+    var _m = fg_mv_nuevo(5, 0, 300, 0, 72, 0, 100, _dano, 55, 14, 200, 8, FG_NIVEL_BAJO, 0, 0);
+    _m.tipo = FG_TIPO_REBOTE;
+    _m.cmd = _comando;
+    _m.boton = _boton;
+    _m.costo = FG_COSTO_ESP;
+    _m.rb_final = _final;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_c.poses[0], 5, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_presa(_c, _comando, _boton, _variante, _golpe, _golpe2, _final) {
+    var _m = fg_mv_nuevo(9, 0, 300, 0, 0, 0, 0, _final, 0, 14, 0, 10, 0, 0, 0);
+    _m.tipo = FG_TIPO_PRESA;
+    _m.cmd = _comando;
+    _m.boton = _boton;
+    _m.costo = FG_COSTO_ESP;
+    _m.presa = _variante;
+    _m.pr_golpe = _golpe;
+    _m.pr_golpe2 = _golpe2;
+    _m.pr_final = _final;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_c.poses[2], 9, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_super_rueda(_c, _boton, _variante, _costo, _nivel, _dano, _golpe, _final) {
+    var _m = fg_mv_nuevo(12, 0, 300, 0, 0, 0, 0, _dano, 0, 14, 0, 10, 0, 0, 0);
+    _m.tipo = FG_TIPO_RUEDA;
+    _m.cmd = FG_CMD_SUPER;
+    _m.boton = _boton;
+    _m.costo = _costo;
+    _m.nivel_fx = _nivel;
+    _m.inv = 2;
+    _m.rueda = _variante;
+    _m.rd_golpe = _golpe;
+    _m.rd_final = _final;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_c.poses[0], 12, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_super_tornado(_c, _boton, _variante, _costo, _nivel, _dano, _golpe, _final) {
+    var _m = fg_mv_nuevo(12, 0, 300, 0, 0, 0, 0, _dano, 0, 14, 0, 10, 0, 0, 0);
+    _m.tipo = FG_TIPO_TORNADO;
+    _m.cmd = FG_CMD_SUPER;
+    _m.boton = _boton;
+    _m.costo = _costo;
+    _m.nivel_fx = _nivel;
+    _m.tornado = _variante;
+    _m.tr_golpe = _golpe;
+    _m.tr_final = _final;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_c.poses[0], 12, 1, 30));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_bala_regresa(_c, _cual) {
+    _c.mv[_cual].bala.vuelve = 1;
+}
+
+function fg_bala_hielo(_c, _cual, _congela, _acel, _vmax) {
+    _c.mv[_cual].bala.congela = _congela;
+    if (_acel > 0) {
+        _c.mv[_cual].bala.acel = _acel;
+        _c.mv[_cual].bala.vmax = _vmax;
+    }
+}
+
+function fg_bala_minas(_c, _cual, _xs, _hs, _arma) {
+    _c.mv[_cual].bala.minas_x = _xs;
+    _c.mv[_cual].bala.minas_h = _hs;
+    _c.mv[_cual].bala.max_grupo = array_length(_xs);
+    _c.mv[_cual].bala.arma = _arma;
+}
+
+function fg_golpe_tabla_spr(_c, _cual, _tabla) {
+    _c.anim[_cual].tls = _tabla;
+}
+
+function fg_agarre_pos(_c, _adelante, _alto, _golpes) {
+    _c.agarre_dx = _adelante;
+    _c.agarre_h = _alto;
+    _c.agarre_golpes = _golpes;
+}
+
+function fg_golpe_combo(_c, _desde, _boton, _hacia) {
+    _c.mv[_desde].sig = _hacia;
+    _c.mv[_desde].sig_boton = _boton;
+    _c.mv[_desde].sig_abajo = 1;
+}
+
+function fg_sin_agarre(_c) {
+    _c.tiene_agarre = 0;
+}
+
+function fg_especial_bala(_c, _comando, _boton, _spr, _arranque, _recupera, _dano) {
+    var _m = fg_mv_nuevo(_arranque, 0, _recupera, 0, 0, 0, 0, _dano, 18, 12, 600, 8, 0, 0, 0);
+    _m.cmd = _comando;
+    _m.boton = _boton;
+    _m.costo = FG_COSTO_ESP;
+    var _slot = array_length(_c.mv);
+    array_push(_c.mv, _m);
+    array_push(_c.anim, fg_cuadros_auto(_spr, _arranque, 1, _recupera));
+    array_push(_c.esp, _slot);
+    return _slot;
+}
+
+function fg_golpe_bala(_c, _cual, _spr, _arranque, _recupera, _dano) {
+    var _m = _c.mv[_cual];
+    _m.st = _arranque;
+    _m.ac = 0;
+    _m.rc = _recupera;
+    _m.dmg = _dano;
+    _m.x1 = 0; _m.x2 = 0; _m.y1 = 0; _m.y2 = 0;
+    _c.anim[_cual] = fg_cuadros_auto(_spr, _arranque, 1, _recupera);
+}
+
+function fg_bala(_c, _cual, _spr, _fizzle, _salida, _alto, _radio, _vida, _grav, _suelo, _grupo) {
+    _c.mv[_cual].bala = { spr : _spr, fizzle : _fizzle, salida : _salida, alto : _alto, radio : _radio, vida : _vida,
+                          grav : _grav, suelo : _suelo, grupo : _grupo, arco : 0, arco2 : 0, viaje : 0, escala : 1, color : c_white };
+    _c.mv[_cual].disparos = [];
+}
+
+function fg_disparo(_c, _cual, _cuando, _vel, _vel_atras, _sube) {
+    array_push(_c.mv[_cual].disparos, [_cuando, _vel, _vel_atras, _sube]);
+}
+
+function fg_bala_busca(_c, _cual, _viaje, _arco, _arco2) {
+    var _b = _c.mv[_cual].bala;
+    _b.viaje = _viaje;
+    _b.arco = _arco;
+    _b.arco2 = _arco2;
+}
+
+function fg_bala_aspecto(_c, _cual, _escala, _color) {
+    _c.mv[_cual].bala.escala = _escala;
+    _c.mv[_cual].bala.color = _color;
+}
+
+function fg_bala_ultimo(_c, _cual, _dano, _levanta, _pausa) {
+    var _o = _c.mv[_cual];
+    var _n = {};
+    var _k = variable_struct_get_names(_o);
+    for (var i = 0; i < array_length(_k); i += 1) _n[$ _k[i]] = _o[$ _k[i]];
+    _n.dmg = _dano;
+    _n.launch = _levanta;
+    _n.stop = _pausa;
+    _o.ultimo = _n;
+}
+
 function fg_super_cine(_c, _boton, _costo, _poses, _cine) {
     var _m = fg_mv_nuevo(12, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     _m.tipo = FG_TIPO_CINE;
@@ -318,16 +605,18 @@ function fg_version() {
     if (!variable_global_exists("fg_ver")) {
         var _cn = ["hp", "walkf", "walkb", "salto_vh", "salto_vx", "ancho", "alto", "alto_agachado", "alto_golpe_bajo", "tiene_backdash", "tiene_carrera", "run_arr", "run_vel", "run_max", "run_freno", "run_salto_vx",
                    "pj_vel", "pj_alto", "pj_radio", "pj_salida",
-                   "dash_dist", "dash_mov", "dash_tot", "bd_dist", "bd_mov", "bd_tot", "bd_inv"];
+                   "dash_dist", "dash_mov", "dash_tot", "bd_dist", "bd_mov", "bd_tot", "bd_inv", "tiene_agarre", "mun_max", "mun_recarga", "cadena_aire", "agarre_dx", "agarre_h", "agarre_bb", "tiene_dash", "salto_pre", "caida_lag", "caida_peso", "pausa_debil", "pausa_fuerte"];
+    
         var _mn = ["st", "ac", "rc", "x1", "x2", "y1", "y2", "dmg", "hs", "bs", "push", "stop", "lvl", "launch", "crouch",
                    "tipo", "cmd", "aire", "boton", "inv", "vel", "caida_vx", "caida_vh",
-                   "costo", "ex", "freno", "freno_rc", "rc_hit", "g2_t", "nivel_fx", "avance", "avance_t", "lev_aire"];
+                   "costo", "ex", "freno", "freno_rc", "rc_hit", "g2_t", "nivel_fx", "avance", "avance_t", "lev_aire", "mun", "sig", "sig_boton", "cancela", "sube", "sube_t", "da_mun", "lg_golpe", "lg_final", "flota", "sube_lag", "asalto", "as_golpe", "as_final", "sig_abajo", "fuego", "fg_golpe", "fg_final", "fg_solo", "rb_final", "presa", "pr_golpe", "pr_golpe2", "pr_final", "rueda", "rd_golpe", "rd_final", "tornado", "tr_golpe", "tr_final", "vuelo"];
         var _h = fg_mix(17, FG_SIM_VERSION);
         var _l = fg_chars();
         _h = fg_mix(_h, array_length(_l));
         for (var i = 0; i < array_length(_l); i += 1) {
             var _c = _l[i];
             for (var a = 0; a < array_length(_cn); a += 1) _h = fg_mix(_h, _c[$ _cn[a]]);
+            for (var a2 = 0; a2 < array_length(_c.agarre_golpes); a2 += 1) _h = fg_mix(_h, _c.agarre_golpes[a2]);
             _h = fg_mix(_h, array_length(_c.esp));
             for (var e = 0; e < array_length(_c.esp); e += 1) _h = fg_mix(_h, _c.esp[e]);
             _h = fg_mix(_h, array_length(_c.mv));
@@ -344,6 +633,16 @@ function fg_version() {
                     for (var a2 = 0; a2 < array_length(_ci.remate); a2 += 1) _h = fg_mix(_h, _ci.remate[a2]);
                     for (var a3 = 0; a3 < array_length(_ci.golpes); a3 += 1) for (var a4 = 0; a4 < array_length(_ci.golpes[a3]); a4 += 1) _h = fg_mix(_h, _ci.golpes[a3][a4]);
                     for (var a5 = 0; a5 < array_length(_ci.tl); a5 += 1) for (var a6 = 0; a6 < array_length(_ci.tl[a5]); a6 += 1) _h = fg_mix(_h, _ci.tl[a5][a6]);
+                    var _cx = ["fr_inicio", "fr_remate", "fr_fin"];
+                    for (var a7 = 0; a7 < 3; a7 += 1) {
+                        var _ct = _ci[$ _cx[a7]];
+                        if (!is_undefined(_ct)) for (var a8 = 0; a8 < array_length(_ct); a8 += 1) _h = fg_mix(_h, _ct[a8]);
+                    }
+                    var _cy = ["fr_corre", "fr_dispara", "fr_pega", "boom"];
+                    for (var a9 = 0; a9 < 4; a9 += 1) {
+                        var _cv = _ci[$ _cy[a9]];
+                        if (!is_undefined(_cv)) _h = fg_mix(_h, _cv);
+                    }
                 }
                 var _g2 = _mv[$ "g2"];
                 if (!is_undefined(_g2)) {
@@ -351,6 +650,28 @@ function fg_version() {
                         var _v2 = _g2[$ _mn[b2]];
                         if (!is_undefined(_v2)) _h = fg_mix(_h, _v2);
                     }
+                }
+                var _la = _mv[$ "lg_alcance"];
+                if (!is_undefined(_la)) for (var e3 = 0; e3 < array_length(_la); e3 += 1) _h = fg_mix(_h, _la[e3]);
+                var _ml = _mv[$ "multi"];
+                if (!is_undefined(_ml)) {
+                    _h = fg_mix(_h, _mv.m_puerta); _h = fg_mix(_h, _mv.m_fallo); _h = fg_mix(_h, _mv.m_fin);
+                    for (var e1 = 0; e1 < array_length(_ml); e1 += 1) {
+                        for (var e2 = 0; e2 < array_length(_mn); e2 += 1) {
+                            var _v3 = _ml[e1][$ _mn[e2]];
+                            if (!is_undefined(_v3)) _h = fg_mix(_h, _v3);
+                        }
+                    }
+                }
+                var _bl = _mv[$ "bala"];
+                if (!is_undefined(_bl)) {
+                    _h = fg_mix(_h, _bl.salida); _h = fg_mix(_h, _bl.alto); _h = fg_mix(_h, _bl.radio); _h = fg_mix(_h, _bl.vida);
+                    _h = fg_mix(_h, _bl.grav); _h = fg_mix(_h, _bl.suelo); _h = fg_mix(_h, _bl.grupo);
+                    if (!is_undefined(_bl[$ "trampa"])) _h = fg_mix(_h, _bl.trampa);
+                    _h = fg_mix(_h, _bl.viaje); _h = fg_mix(_h, _bl.arco); _h = fg_mix(_h, _bl.arco2);
+                    for (var d1 = 0; d1 < array_length(_mv.disparos); d1 += 1) for (var d2 = 0; d2 < 4; d2 += 1) _h = fg_mix(_h, _mv.disparos[d1][d2]);
+                    var _ul = _mv[$ "ultimo"];
+                    if (!is_undefined(_ul)) { _h = fg_mix(_h, _ul.dmg); _h = fg_mix(_h, _ul.launch); _h = fg_mix(_h, _ul.stop); }
                 }
             }
         }

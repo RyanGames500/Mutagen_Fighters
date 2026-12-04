@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_danny",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_danny",
+  "parent":{
+    "name":"Danny",
+    "path":"folders/PERSONAJES/Danny.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

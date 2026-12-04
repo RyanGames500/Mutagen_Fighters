@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"fg_char_brad",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"fg_char_brad",
+  "parent":{
+    "name":"Brad",
+    "path":"folders/PERSONAJES/Brad.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
